@@ -1,11 +1,13 @@
 {
   "name": "zyw-csx-love-notes-pwa",
-  "version": "1.7.6",
+  "version": "1.7.7",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "test:storage:edge": "node tests/storage-safety.browser.cjs edge",
-    "test:storage:webkit": "node tests/storage-safety.browser.cjs webkit"
+    "test:storage:webkit": "node tests/storage-safety.browser.cjs webkit",
+    "test:photos:edge": "node tests/heic.browser.cjs edge",
+    "test:photos:webkit": "node tests/heic.browser.cjs webkit"
   }
 }
