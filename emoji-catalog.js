@@ -4,4 +4,4 @@ export function validateCatalog(data){if(data?.version!==1||!Array.isArray(data.
 export function filterEmojis(catalog,names,group='all',query='',favorites=new Set()){const q=query.trim().toLocaleLowerCase();return catalog.entries.filter(e=>(group==='all'||group==='fav'&&favorites.has(e.id)||e.group===group)&&(!q||[names[e.mood],...(e.aliases||[]),catalog.groups.find(g=>g.id===e.group)?.name||''].some(s=>s.toLocaleLowerCase().includes(q))));}
 const KEY='lovenotes-emoji-favorites-v1';let memory=[];
 export function readFavorites(){try{const value=JSON.parse(localStorage.getItem(KEY)||'[]');memory=Array.isArray(value)?value.filter(x=>typeof x==='string'):[];}catch{}return new Set(memory);}
-export function writeFavorites(value){memory=[...value];try{localStorage.setItem(KEY,JSON.stringify(memory));}catch{}}
+export function writeFavorites(value){memory=[...value];try{localStorage.setItem(KEY,JSON.stringify(memory));window.dispatchEvent(new CustomEvent('favorites',{detail:memory}));}catch{}}
