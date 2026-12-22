@@ -18,7 +18,7 @@ body,#app,html[data-theme=dark] body{background:var(--bg);color:var(--ink)}
 .calendar h3,.stats h3{margin:0}.calendar .row{gap:3px}.calendar{font-size:13px}.days,.avatarGrid,.galleryGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.days small{padding:10px 0;color:var(--muted)}.days button{background:none;display:grid;place-items:center;color:var(--ink);padding:4px 0;min-height:44px;font-size:13px;border-radius:12px;font-weight:400}.days span{display:flex;height:18px}.days .now{outline:1px solid var(--rose)}
 .moodDetail{padding:15px 0;overflow-wrap:anywhere}.avatarGrid,.galleryGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.galleryGrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}.duoLink{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-bottom:10px;overflow-wrap:anywhere}
 #app .filters{gap:6px;margin:0;padding:9px 0;overflow:auto}.filters button{white-space:nowrap;padding:7px 12px;background:var(--paper);color:var(--muted);min-height:36px;font-size:13px}.duoTabs button,.mapTabs button{flex:1;padding:7px 5px}
-#main>.filters:not(.duoTabs):not(.eventTabs),#main>.journal-sticky{position:sticky;top:0;background:var(--bg);z-index:7}#main>.journal-sticky .journal-heading{margin:0 0 8px}.journal-heading h2{font-size:17px}.status{gap:5px}.duoStatus button{padding:6px;font-size:13px}.duoStatus small{font-size:11px;color:var(--muted)}#main .note-head .avatar,.compact-toggle .avatar{width:18px;height:18px}
+#main .journal-sticky{position:sticky;top:0;background:var(--bg);z-index:7}#main .journal-sticky .journal-heading{margin:0 0 8px}.journal-heading h2{font-size:17px}.status{gap:5px}.duoStatus button{padding:6px;font-size:13px}.duoStatus small{font-size:11px;color:var(--muted)}#main .note-head .avatar,.compact-toggle .avatar{width:18px;height:18px}
 .wish h3{margin:14px 0;overflow-wrap:anywhere}.wish button{padding:9px 12px;font-size:13px}.stats{display:flex;justify-content:space-around;text-align:center}.stats small{color:var(--muted)}#tint{width:58px;padding:4px;height:38px}.keys span:nth-child(2){color:#719fea}#atlas{margin-bottom:12px}.spot b{max-width:104px;overflow:hidden;text-overflow:ellipsis}#app .leaflet-control-zoom a{background:var(--paper)}
 @media(max-width:365px){.twins button{padding:9px}.twins .between img{width:42px}.duoTabs button{font-size:12px}.days img{width:15px}}
 
@@ -543,7 +543,7 @@ html[data-theme=dark] #app .segments{
   --selected:oklch(from var(--accent) .97 min(c,.018) h)
  }
 }
-#app #main .eventTabs{position:sticky;top:0;z-index:7;overflow-x:auto;margin-top:10px;gap:2px}
+#app #main .albumTabs,#app #main .eventTabs{position:sticky;top:0;z-index:7;overflow-x:auto;margin-top:10px;gap:2px}
 #app .segments .tabPlate{position:absolute;top:4px;bottom:4px;pointer-events:none;background:var(--plate);border-radius:13px;transform-origin:left center;box-shadow:inset 0 0 0 1px var(--plate-edge),0 2px 5px #21162b14,0 1px 2px #21162b0c;z-index:-1}
 #app #main .segments button{flex:1 0 auto;min-height:39px;font-size:14px;font-weight:550;color:var(--label);letter-spacing:0;border-radius:13px;background:transparent!important;box-shadow:none;border:0;transition:color .18s;padding:0 5px;transform:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 #app #main .segments:not(.eventTabs) button{flex:1 1 0}

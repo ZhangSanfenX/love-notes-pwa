@@ -112,7 +112,36 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await swipe('.journal-sticky');await active('日记本');
   await swipe('.duoTabs');await active('相册');
   await swipe('.duoTabs');await active('心愿单');
+  async function motion(bar,content,keys){
+   const result=await p.evaluate(({bar,content,keys})=>{
+    const find=q=>document.querySelector(q),rect=q=>find(q).getBoundingClientRect();
+    const y=rect(bar).top;
+    return keys.map(key=>{
+     const start=rect(bar+' .tabPlate').left;
+     find(bar+' '+key).click();
+     const plate=find(bar+' .tabPlate'),panel=find(content);
+     const animations=[plate.getAnimations()[0],panel.sectionAnimation];
+     if(!animations.every(Boolean))throw Error('Missing animation '+key);
+     const timing=animations.map(a=>a.effect.getTiming());
+     if(timing[0].duration!==timing[1].duration||timing[0].easing!==timing[1].easing)throw Error('Mismatched timing');
+     const pos=t=>{
+      animations.forEach(a=>{a.pause();a.currentTime=t});
+      return rect(bar+' .tabPlate').left
+     };
+     const first=pos(0),mid=pos(90),end=pos(240);
+     const target=rect(bar+' [aria-pressed=true]');
+     if(Math.abs(first-start)>1||Math.abs(end-target.left)>1||Math.abs(rect(bar).top-y)>1||mid<Math.min(first,end)-1||mid>Math.max(first,end)+1)throw Error('Offset '+JSON.stringify({first,start,mid,end,target}));
+     pos(60);
+     return key
+    })
+   },{bar,content,keys});
+   assert.equal(result.length,keys.length);
+   await p.evaluate(()=>document.getAnimations().forEach(a=>{if(a.playState==='paused')a.finish()}))
+  }
+  await motion('.duoTabs','.notePane',['[data-act=album]','[data-act=shared]','[data-act=wishes]']);
+  await motion('.wishTabs','.wishList',['[data-act=wf2]','[data-act=wf1]','[data-act=wf0]']);
   await p.locator('[data-page=home]').click();
+  await motion('.eventTabs','#event-list',['[data-filter="大事记"]','[data-filter="生日"]','[data-filter="全部"]']);
   await shot('anniversary-tabs',p.locator('.eventTools'));await shot('filters-view',p.locator('.eventTabs'));
   await swipe('.eventTabs');assert.equal(await p.locator('[data-filter].selected').innerText(),'纪念日');
   await p.locator('[data-filter="大事记"]').click();

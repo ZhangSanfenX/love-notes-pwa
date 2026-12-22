@@ -591,7 +591,7 @@ function preferences(){
  }
 }
 function renderNotes(){
- let m=mainEl();const lastTab=tabPosition($('.duoTabs',m));if(!me())extra='';
+ let m=mainEl();const lastTab=tabPosition($('.duoTabs',m)),lastAlbum=tabPosition($('.albumTabs',m));if(!me())extra='';
  if(!extra){journalBase();let head=$('.journal-heading',m),bar=$('.journal-sticky',m);if(head&&bar)bar.prepend(head);if(!me()){$('.cloud-account',m)?.remove();return}$('.cloud-account',m)?.remove()}
  else{m.onclick=null;installCompose(null);m.innerHTML=''}
  let scope=extra||cloudUi.scope();
@@ -605,7 +605,7 @@ function renderNotes(){
   scrollPage(0);renderNotes();
   const step=sections.indexOf(k)-sections.indexOf(scope);
 
-  slideIn($('.duoTabs',m)?.nextElementSibling,step)
+  slideIn($('.notePane',m),step)
  }
  for(const k of sections)bind(nav,k,()=>switchNotes(k));
  markTab(nav,lastTab);
@@ -634,12 +634,25 @@ function renderNotes(){
   if(!groups.has(title))groups.set(title,[]);
   groups.get(title).push('<button type="button" class="footThumb" data-index="'+i+'"><img loading=lazy alt="照片 '+(i+1)+'" '+mediaAttr(src)+'></button>')
  });
- m.insertAdjacentHTML('beforeend','<div class=filters>'+['全部','共享日记','足迹'].map((n,i)=>button(n,'src'+i,i===albumFilter?'selected':'')).join('')+'</div>'+Array.from(groups,([name,list])=>'<section class="albumMonth"><h3>'+name+' <small>（'+list.length+' 张）</small></h3><div class="footGrid">'+list.join('')+'</div></section>').join('')+(!photos.length?'<p class=help>这里会收集共享日记和足迹的照片。</p>':''));
- for(let i=0;i<3;i++)bind(m,'src'+i,()=>{albumFilter=i;renderNotes()});m.querySelectorAll('[data-index]').forEach(x=>x.onclick=()=>viewMedia(photos,+x.dataset.index))
+ m.insertAdjacentHTML('beforeend','<div class="filters albumTabs">'+['全部','共享日记','足迹'].map((n,i)=>button(n,'src'+i,i===albumFilter?'selected':'')).join('')+'</div>'+Array.from(groups,([name,list])=>'<section class="albumMonth"><h3>'+name+' <small>（'+list.length+' 张）</small></h3><div class="footGrid">'+list.join('')+'</div></section>').join('')+(!photos.length?'<p class=help>这里会收集共享日记和足迹的照片。</p>':''));
+ markTab($('.albumTabs',m),lastAlbum);
+ for(let i=0;i<3;i++)bind(m,'src'+i,()=>{
+  if(i===albumFilter)return;
+  const step=i-albumFilter;albumFilter=i;renderNotes();slideIn($('.albumContents',m),step)
+ });m.querySelectorAll('[data-index]').forEach(x=>x.onclick=()=>viewMedia(photos,+x.dataset.index))
  }
  if(extra==='wishes'){
  fab(wishDraft?'继续许愿':'许愿',openWish);
  drawWishes(m)
+ }
+ const pane=document.createElement('div');pane.className='notePane';
+ while(nav.nextSibling)pane.append(nav.nextSibling);
+ m.append(pane);
+ const album=$('.albumTabs',pane);
+ if(album){
+  const contents=document.createElement('div');contents.className='albumContents';
+  while(album.nextSibling)contents.append(album.nextSibling);
+  pane.append(contents)
  }
 }
 let wishDraft='';
@@ -832,11 +845,12 @@ function switchMap(next,direction=mapMode-next){
  slideIn($('.mapBody',m),-direction);
  return ready
 }
+const sectionMotion={duration:240,easing:'cubic-bezier(.2,.75,.25,1)'};
 function tabPosition(bar){
  const plate=bar?.querySelector('.tabPlate');
  if(!plate)return;
  const r=plate.getBoundingClientRect();
- return {left:r.left,width:r.width}
+ return {left:r.left-bar.getBoundingClientRect().left,width:r.width}
 }
 function markTab(bar,previous){
  const active=bar.querySelector('.selected,.chosen');
@@ -847,11 +861,11 @@ function markTab(bar,previous){
   plate=document.createElement('i');plate.className='tabPlate';plate.setAttribute('aria-hidden','true');bar.append(plate)
  }
  for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===active));
- const r=active.getBoundingClientRect();
- plate.style.left=active.offsetLeft+'px';plate.style.width=r.width+'px';
+ const r=active.getBoundingClientRect(),left=r.left-bar.getBoundingClientRect().left;
+ plate.style.left=left+bar.scrollLeft+'px';plate.style.width=r.width+'px';
  if(previous)plate.getAnimations().forEach(a=>a.cancel());
- if(previous&&r.width&&!quietMotion()&&Math.abs(previous.left-r.left)>1){
-  plate.animate([{transform:'translateX('+(previous.left-r.left)+'px) scaleX('+previous.width/r.width+')'},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.75,.25,1)'})
+ if(previous&&r.width&&!quietMotion()&&Math.abs(previous.left-left)>1){
+  plate.animate([{transform:'translateX('+(previous.left-left)+'px) scaleX('+previous.width/r.width+')'},{transform:'none'}],sectionMotion)
  }
  if(!bar.resizeTabs){
   const observer=new ResizeObserver(()=>{if(bar.isConnected)markTab(bar)});
@@ -860,7 +874,8 @@ function markTab(bar,previous){
 }
 function slideIn(el,step){
  if(!el||!step||quietMotion())return;
- el.animate([{transform:'translateX('+Math.sign(step)*24+'px)',opacity:.83},{transform:'none',opacity:1}],{duration:245,easing:'cubic-bezier(.2,.75,.25,1)'})
+ el.sectionAnimation?.cancel();
+ el.sectionAnimation=el.animate([{transform:'translateX('+Math.sign(step)*14+'px)',opacity:.86},{transform:'none',opacity:1}],sectionMotion)
 }
 function swipeSection(el,move){
  el.onSectionMove=move;
