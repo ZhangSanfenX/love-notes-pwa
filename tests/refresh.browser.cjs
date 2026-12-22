@@ -18,7 +18,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
      pair={visits:{110000:{ZYW:[],CSX:[]}},palette:{shared:paletteData()},places:[],avatars:{},moods:{},wishes:[]};
      cloud.state.session={user:{username:'ZYW',id:'test'}};watchedUser='test';
      cloud.sync=async()=>{calls.push('journal');cloud.status='已同步'};
-     pullPair=async()=>{calls.push('pair')};
+     // Window focus also starts a passive check. Count only forced refreshes here.
+     pullPair=async(redraw,force)=>{if(force)calls.push('pair')};
     }};`});
    return route.fulfill({path:src}).catch(()=>route.abort());
   });
