@@ -435,7 +435,7 @@ function needsPairRender(kinds){
  if(page==='settings')return any('avatars');
  return page==='together'&&any('avatars','moods')
 }
-async function send(a,d){
+async function send(a,d,{keepOpen=false}={}){
  if(!me())return openLogin();
  if(a.op==='visit'||a.op==='travel')return saveCity(a,d);
  if(d?.dataset.saving)return;
@@ -445,9 +445,9 @@ async function send(a,d){
   await packMedia(a);
   const result=await duoRequest(a);
   if(me()!==id)return;
-  if(d)d.dataset.saved='yes';
-  d?.close();
+  if(!keepOpen){if(d)d.dataset.saved='yes';d?.close()}
   if(needsPairRender(result.kinds)){let y=readingRoot().scrollTop;render();scrollPage(y)}
+  return true
  }catch(e){
  if(!d?.open)return tip(e);
  let error=$('.sendFailure',d);if(!error){error=document.createElement('p');error.className='sendFailure';error.setAttribute('role','alert');$('.modal-body',d).append(error)}
@@ -1417,39 +1417,96 @@ function drawWishes(m){
  draw()
 }
 function wishDetail(w){
- const mine=w.owner===me(),locked=w.locks.length>0,myLock=w.locks.includes(me()),req=w.deleteRequest;
- const base={id:w.id,version:w.version||0};
- const d=sheet('心愿详情','<div class="wishInfo"><h3>'+esc(w.name)+'</h3><dl class="wishHistory">'+wishDates(w).map(([k,v])=>'<dt>'+k+'：</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'+people.map(u=>'<div class="row">'+avatar(u)+'<b class="grow">'+u+(u===w.owner?' · 创建人':'')+'</b><small>'+(w.done.includes(u)?'已确认':'待确认')+(w.locks.includes(u)?' · 已锁定':'')+'</small></div>').join('')+(req?'<div class="wishRequest">'+(mine?'对方申请删除这条心愿'+button('保留','keep','plain'):'删除申请已发送，等待对方处理')+'</div>':'')+button(myLock?'解除我的锁':'锁定心愿','lock','full')+'<div class="grid2">'+button('修改','editWish')+button(mine?(req?'同意删除':'删除'):req?'已申请':'申请删除','del')+'</div><small role="status"></small></div>');
- const heading=$('.wishInfo h3',d);
- heading.tabIndex=-1;heading.focus({preventScroll:true});
- bind(d,'lock',()=>send({op:'locks',id:w.id,checked:!myLock},d));
- bind(d,'keep',()=>send({...base,op:'declineDelete',requestAt:req.at},d));
- function guarded(key,fn){
-  const el=$('[data-act='+key+']',d);
-  el.dataset.locked=String(locked);
-  el.onclick=()=>{
-   if(locked){$('.wishInfo [role=status]',d).textContent='心愿已锁定，请先解除所有锁，再修改或删除。';return}
-   fn()
+ const user=me(),d=sheet('心愿详情','<div class="wishInfo"></div>','<button type="button" data-close>关闭</button>'+button('确认','applyWish','primary'));
+ const info=$('.wishInfo',d),apply=$('[data-act=applyWish]',d);
+ let draft=null,original=w.name,version=w.version||0,busy=false,asking=false;
+ const dirty=()=>draft!==null&&draft.trim()!==original;
+ const close=d.close.bind(d);
+ const warn=text=>$('[role=status]',info).textContent=text;
+ function updateButton(){
+  apply.textContent=dirty()?'更新':'确认';
+  apply.disabled=busy||dirty()&&!draft.trim()
+ }
+ // The Android back button and sheet backdrop both call close() directly.
+ d.close=()=>{
+  if(busy||asking)return;
+  if(!dirty())return close();
+  asking=true;
+  const prompt=sheet('放弃修改？','心愿内容还没更新，离开后将丢失这次修改。','<button type="button" data-close>继续编辑</button>'+button('放弃修改','discardWish','primary'));
+  prompt.onclose=()=>{asking=false;if(d.open)$('textarea',info)?.focus()};
+  bind(prompt,'discardWish',()=>{prompt.close();close()})
+ };
+ d.oncancel=e=>{e.preventDefault();d.close()};
+ $('form',d).onsubmit=e=>e.preventDefault();
+ const unload=e=>{if(dirty()){e.preventDefault();e.returnValue=''}};
+ window.addEventListener('beforeunload',unload);
+ d.addEventListener('close',()=>window.removeEventListener('beforeunload',unload),{once:true});
+
+ async function commit(action){
+  if(busy||user!==me())return;
+  busy=true;updateButton();
+  const field=$('textarea',info);
+  if(field)field.readOnly=true;
+  d.querySelector('.sendFailure')?.remove();
+  try{
+   if(!await send({id:w.id,...action},d,{keepOpen:true}))return;
+   const current=pair?.wishes.find(item=>item.id===w.id);
+   if(!current||user!==me())return close();
+   w=current;
+   if(action.op==='editWish')draft=null;
+   if(draft===null||!dirty()){original=w.name;version=w.version||0;draft=null}
+   paint();
+   if(action.op==='editWish')warn('心愿已更新');
+   else if(dirty()&&version!==(w.version||0))warn('对方修改了这条心愿，请先复制你的文字，再重新打开。')
+  }finally{
+   busy=false;if(field)field.readOnly=w.locks.length>0;
+   updateButton()
   }
  }
- guarded('editWish',()=>{
-  const editor=form('修改心愿','<textarea required maxlength="150" name="name" aria-label="心愿"></textarea>',async v=>{
-   if(!v.name.trim()||v.name.trim()===w.name)return;
-   await send({...base,op:'editWish',name:v.name.trim()},editor);
-   if(editor.dataset.saved)d.close()
+ function paint(){
+  const mine=w.owner===user,locked=w.locks.length>0,myLock=w.locks.includes(user),req=w.deleteRequest;
+  info.innerHTML='<h3>'+esc(w.name)+'</h3><dl class="wishHistory">'+wishDates(w).map(([k,v])=>'<dt>'+k+'：</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'+people.map(u=>'<div class="row">'+avatar(u)+'<b class="grow">'+u+(u===w.owner?' · 创建人':'')+'</b><small>'+(w.done.includes(u)?'已确认':'待确认')+(w.locks.includes(u)?' · 已锁定':'')+'</small></div>').join('')+(req?'<div class="wishRequest">'+(mine?'对方申请删除这条心愿'+button('保留','keep','plain'):'删除申请已发送，等待对方处理')+'</div>':'')+button(myLock?'解除我的锁':'锁定心愿','lock','full')+'<div class="grid2">'+button('修改','editWish')+button(mine?(req?'同意删除':'删除'):req?'已申请':'申请删除','del')+'</div><small role="status"></small>';
+  const heading=$('h3',info);
+  heading.tabIndex=-1;heading.focus({preventScroll:true});
+  function edit(){
+   if(draft===null)draft=w.name;
+   const field=document.createElement('textarea');
+   field.maxLength=150;field.setAttribute('aria-label','心愿');field.value=draft;field.readOnly=locked;
+   field.oninput=()=>{draft=field.value;updateButton();warn(draft.trim()?'':'心愿不能为空')};
+   heading.replaceWith(field);
+   if(!locked)field.focus();
+   if(locked)warn('已保留未更新的文字，解除所有锁后可以继续修改。')
+  }
+  if(draft!==null)edit();
+  bind(d,'lock',()=>commit({op:'locks',checked:!myLock}));
+  bind(d,'keep',()=>commit({op:'declineDelete',version:w.version||0,requestAt:req.at}));
+  function guarded(key,fn){
+   const el=$('[data-act='+key+']',d);
+   el.dataset.locked=String(locked);
+   el.onclick=()=>{
+    if(busy)return;
+    if(locked){warn('心愿已锁定，请先解除所有锁，再修改或删除。');return}
+    fn()
+   }
+  }
+  guarded('editWish',()=>{if(draft===null)edit();else $('textarea',info).focus()});
+  apply.onclick=()=>{
+   if(!dirty())return d.close();
+   if(locked)return warn('请先解除所有心愿锁，再更新内容。');
+   if(draft.trim())commit({op:'editWish',version,name:draft.trim()})
+  };
+  guarded('del',()=>{
+   if(dirty())return warn('请先更新心愿，或放弃修改后再操作。');
+   if(!mine&&req)return;
+   const confirm=sheet(mine?'删除这条心愿？':'申请删除心愿',mine?'删除后无法恢复。':'对方同意后，这条心愿才会删除。','<button type="button" data-close>取消</button>'+button(mine?'确认删除':'发送申请','confirm','primary'));
+   bind(confirm,'confirm',async()=>{
+    await send({id:w.id,version:w.version||0,op:mine?'delete':'requestDelete',requestAt:req?.at},confirm);
+    if(confirm.dataset.saved)close()
+   })
   });
-  const field=$('textarea',editor);field.value=w.name;
-  field.oninput=()=>$('.primary',editor).disabled=!field.value.trim()||field.value.trim()===w.name;
-  field.oninput();field.focus()
- });
- guarded('del',()=>{
-  if(!mine&&req)return;
-  const confirm=sheet(mine?'删除这条心愿？':'申请删除心愿',mine?'删除后无法恢复。':'对方同意后，这条心愿才会删除。','<button type="button" data-close>取消</button>'+button(mine?'确认删除':'发送申请','confirm','primary'));
-  bind(confirm,'confirm',async()=>{
-   await send({...base,op:mine?'delete':'requestDelete',requestAt:req?.at},confirm);
-   if(confirm.dataset.saved)d.close()
-  })
- })
+  updateButton()
+ }
+ paint()
 }
 async function mapNotice(reason,message){
  const key='map-notice-'+reason;

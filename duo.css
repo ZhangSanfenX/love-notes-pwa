@@ -533,3 +533,7 @@ dialog .modal-head button[aria-label="关闭"]:active,#atlas .placePopup .leafle
 .wishHistory{display:grid;grid-template-columns:max-content 1fr;gap:5px 8px;margin:0;padding:12px 14px;background:var(--soft);border-radius:14px;font-size:13px;font-variant-numeric:tabular-nums}
 .wishHistory dt{color:var(--muted)}
 .wishHistory dd{margin:0}
+
+.wishInfo textarea{min-height:88px;resize:vertical;line-height:1.55;font-size:16px}
+.wishInfo textarea:read-only{opacity:.72}
+.wishInfo [data-act=editWish]:focus-visible{outline-offset:2px}

@@ -15,7 +15,16 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    if(file==='app.js')return route.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(src,'utf8')+`
     window.testing={editTripColors,showMap,editEvent,editStyle,openTarget,route(target){openTarget(target);return [page,mapMode,extra]},simulate(){
      window.calls=[];
-     duoRequest=async a=>{calls.push(a);return {kinds:new Set()}};
+     duoRequest=async a=>{
+      calls.push(a);
+      const w=pair.wishes.find(w=>w.id===a.id);
+      if(a.op==='locks')w.locks=a.checked?['ZYW']:[];
+      if(a.op==='editWish'){
+       if(window.failEdit)throw Error('offline');
+       w.name=a.name;w.editedAt=Date.now();w.version=(w.version||0)+1
+      }
+      return {kinds:new Set(w?['wishes']:[])}
+     };
      window.seed=()=>{
       const make=(id,day,done=[],locks=[])=>({id,owner:'CSX',name:id,createdAt:Date.UTC(2026,1,day),done,locks,completedAt:done.length===2?'2026-02-08T00:00:00Z':null});
       pair.wishes=[make('完成',1,['ZYW','CSX']),make('看海',6),make('一起去看星星',2,['CSX'],['CSX'])];
@@ -62,11 +71,37 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.keyboard.press('Escape');
   const q=p.locator('.wishSearch input');
   await q.fill('看海');assert.equal(await titles.count(),1);
-  await titles.first().click();await p.locator('[data-act=editWish]').click();
-  await p.locator('dialog[open] textarea').fill('去海边');
-  await p.locator('dialog[open] .primary').click();
+  const apply=p.locator('[data-act=applyWish]'),lock=p.locator('[data-act=lock]'),edit=p.locator('[data-act=editWish]');
+  const text=p.locator('.wishInfo textarea');
+  await titles.first().click();
+  await lock.click();assert.equal(await apply.innerText(),'确认');assert.match(await lock.innerText(),/解除/);
+  await lock.click();await edit.click();
+  await text.fill('去海边');assert.equal(await apply.innerText(),'更新');
+  await text.fill('看海');assert.equal(await apply.innerText(),'确认');
+  await text.fill('去海边');
+  for(const leave of [
+   ()=>p.keyboard.press('Escape'),()=>p.locator('.modal-head [data-close]').click(),
+   ()=>p.locator('.modal-foot [data-close]').click(),()=>p.mouse.click(2,2),
+   ()=>p.evaluate(()=>document.querySelector('dialog[open]').close())
+  ]){
+   await leave();
+   await p.locator('[data-act=discardWish]').waitFor();
+   await p.locator('dialog[aria-label="放弃修改？"] .modal-foot [data-close]').click();
+   assert.equal(await text.inputValue(),'去海边')
+  }
+  await lock.click();assert.equal(await apply.innerText(),'更新');assert.equal(await text.inputValue(),'去海边');
+  await apply.click();assert.equal(await p.evaluate(()=>calls.some(x=>x.op==='editWish')),false);
+  await lock.click();await p.evaluate(()=>window.failEdit=true);await apply.click();
+  assert.equal(await apply.innerText(),'更新');assert.equal(await text.inputValue(),'去海边');
+  await p.evaluate(()=>window.failEdit=false);await apply.click();
   assert.equal(await p.evaluate(()=>calls.at(-1).op),'editWish');
-  await titles.first().click();await p.locator('[data-act=del]').click();
+  assert.equal(await apply.innerText(),'确认');
+  assert.equal(await p.locator('.wishInfo h3').innerText(),'去海边');
+  await apply.click();
+  await q.fill('去海边');await titles.first().click();await edit.click();await text.fill('discard this');
+  await p.keyboard.press('Escape');await p.locator('[data-act=discardWish]').click();
+  await titles.first().click();assert.equal(await p.locator('.wishInfo h3').innerText(),'去海边');
+  await p.locator('[data-act=del]').click();
   await p.locator('[data-act=confirm]').click();
   assert.equal(await p.evaluate(()=>calls.at(-1).op),'requestDelete');
   await q.fill('');
