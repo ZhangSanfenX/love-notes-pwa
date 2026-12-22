@@ -214,7 +214,7 @@ async function exportCard(e,style,square){style=withScene(style);
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function installHelp(){const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;const d=sheet('把恋爱手记放在主屏幕',`<div class="status">${standalone?'✓ 已从主屏幕打开':'当前在浏览器中打开'}<br>${navigator.onLine?'已联网':'当前离线'} · ${navigator.serviceWorker.controller?'离线程序已就绪':'首次打开请联网等待离线程序准备'}</div><ol class="install-help"><li>在 iPhone 的 <strong>Safari</strong> 打开本站。</li><li>轻点分享按钮，选择“添加到主屏幕”；如有“作为网页 App 打开”，请开启。</li><li>确认添加后，从桌面的爱心图标打开。</li></ol><p class="help">首次打开需联网，离线程序就绪后可在断网时记日子和日记。Safari 与主屏幕版可能使用独立存储，建议安装后再正式记录；切换前可导出备份。</p><p class="help">iPhone 桌面小组件需原生 App；提醒请在设置中导出日历。系统清理网站数据、移除网页 App 或更换手机可能丢失记录，请定期备份。</p><p class="help">iPhone 图标固定使用“心里的虎羊”。已安装的桌面图标不保证随程序自动刷新；换图标前先导出备份，再从 Safari 添加新的网页 App，确认数据已恢复后再处理旧入口。</p>${installPrompt?button('安装到这台设备','install','primary full'):''}`);bind(d,'install',async()=>{await installPrompt.prompt();installPrompt=null;d.close();});}
-function renderSettings(){const main=$('#main'),r=reminders(state);main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('我们的称呼',`<input id="names" maxlength="40" value="${esc(state.names||'ZYW♥CSX')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 ${r.length} 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.0.2<br>愿每一个普通日子，都有被爱的证据。</p>`;
+function renderSettings(){const main=$('#main'),r=reminders(state);main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('我们的称呼',`<input id="names" maxlength="40" value="${esc(state.names||'ZYW♥CSX')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 ${r.length} 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.0.3<br>愿每一个普通日子，都有被爱的证据。</p>`;
   if(workspaceHistory().length){const panel=document.createElement('section');panel.className='panel stack';panel.innerHTML='<h3>本机恢复记录</h3><p class="help">当前使用恢复后的手记。恢复前的本机资料仍保留，切换只用于核对或导出，不会自动合并两边内容。</p>'+button('查看恢复前的本机资料','previous-workspace');main.append(panel);bind(panel,'previous-workspace',()=>confirmAction('切换查看恢复前的资料？','两边数据均保留，不会自动合并。若旧资料仍不可读取，可在恢复页返回上次打开的手记。',previousWorkspace));}
   $('#anniversary-detail-style').value=state.anniversaryDetailStyle||'card';$('#anniversary-detail-style').onchange=ev=>act(s=>s.anniversaryDetailStyle=ev.target.value,()=>toast('详情样式已保存'));
   $('#appearance').value=state.appearance||'system';$('#appearance').onchange=ev=>act(s=>s.appearance=ev.target.value,render);bind(main,'save-names',()=>act(s=>s.names=$('#names').value.trim()||'ZYW♥CSX',()=>toast('已经记住啦')));bind(main,'install-help',installHelp);bind(main,'calendar',()=>{if(!r.length)return toast('请先编辑一个日子，开启日期或里程碑提醒');download(new Blob([calendar(state)],{type:'text/calendar;charset=utf-8'}),'恋爱手记提醒.ics');toast('日历文件已生成，请打开后导入系统日历');});bind(main,'backup',()=>{download(new Blob([JSON.stringify({format:'lovenotes-pwa',version:1,exported:new Date().toISOString(),data:state},null,2)],{type:'application/json'}),`恋爱手记备份-${today()}.json`);toast('请妥善保存备份，其中包含照片和日记');});bind(main,'restore',importBackup);bind(main,'milestones',manageDefaults);bind(main,'persist',async()=>{try{toast(await navigator.storage?.persist?.()?'已获得本机持久保存许可，仍建议定期备份':'浏览器暂未允许持久保存，请定期导出备份');}catch{toast('当前浏览器不提供持久保存，请定期备份');}});bind(main,'update',checkUpdate);
@@ -394,45 +394,65 @@ function paletteData(){
  return pair?.palette?.shared||{version:0,slots:[...mapSwatches.slice(0,3),['同行','#8364bd'],...mapSwatches].map(([,color])=>({color}))}
 }
 function tripColors(){return paletteData().slots.slice(0,4).map(x=>x.color)}
-function colorEditor(title,initial,apply,label='保存',presets=[]){
- const d=form(title,'<div class=colorSample></div><div class="palette chooser">'+presets.map((x,i)=>button('','p'+i,'tone')).join('')+'</div><label class=field>HEX<input id=hex maxlength=7 autocomplete=off></label>'+['R','G','B'].map((n,i)=>'<label class=channel>'+n+'<input type=range min=0 max=255><input aria-label="'+n+'" type=number min=0 max=255 required></label>').join(''),async()=>{
-  if(!/^#?[a-f0-9]{6}$/i.test(hex.value))return toast('请输入六位颜色码');
-  await apply(value,d)
+function colorEditor(title,initial,apply,label='保存',presets=[],editable=false){
+ const rows=['RGB','HSL'].map((group,j)=>'<section class=channels><strong>'+group+'</strong>'+[...group].map((k,i)=>{
+  const max=j?(i?100:360):255,unit=j?(i?'%':'°'):'';
+  return '<label class=channel>'+k+'<input aria-label="'+k+' 滑杆" type=range min=0 max='+max+'><input aria-label="'+k+'" type=number inputmode=numeric min=0 max='+max+' required><small>'+unit+'</small></label>'
+ }).join('')+'</section>').join('');
+ const name=editable?'<label>色名<input id=toneName maxlength=12 required value="'+esc(title)+'"></label>':'';
+ const d=form(editable?'编辑色块':title,'<div class=colorLab><div class=colorSample></div><div class=colorCodes>'+name+'<label>HEX<input id=hex maxlength=7 autocomplete=off required pattern="#?[a-fA-F0-9]{6}"></label></div><div class="palette chooser">'+presets.map((x,i)=>button('','p'+i,'tone')).join('')+'</div>'+rows+'</div>',async()=>{
+  const name=$('#toneName',d)?.value.trim();
+  if(editable&&!name)return $('#toneName',d).focus();
+  await apply(value,d,name)
  },label);
  const hex=$('#hex',d),channels=[...d.querySelectorAll('.channel')];
- let value;
- function set(color,source){
-  value=color.toLowerCase();if(source!==hex)hex.value=value.toUpperCase();
-  $('.colorSample',d).style.background=value;
-  channels.forEach((el,i)=>el.querySelectorAll('input').forEach(x=>{if(source!==x)x.value=parseInt(value.slice(1+i*2,3+i*2),16)}))
+ let value,hsl=[0,0,0];
+ function update(rgb,source,keepHsl=false){
+  value='#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join('');
+  if(source!==hex)hex.value=value.toUpperCase();
+  if(!keepHsl){
+   const [r,g,b]=rgb.map(n=>n/255),hi=Math.max(r,g,b),lo=Math.min(r,g,b),delta=hi-lo,l=(hi+lo)/2;
+   const h=delta?60*(hi===r?(g-b)/delta:hi===g?2+(b-r)/delta:4+(r-g)/delta):hsl[0];
+   hsl=[Math.round((h+360)%360)%360,delta?Math.round(100*delta/(1-Math.abs(2*l-1))):0,Math.round(l*100)]
+  }
+  const sample=$('.colorSample',d);
+  sample.style.background=value;sample.textContent=value.toUpperCase();
+  sample.style.color=rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>150?'#191923':'white';
+  const numbers=[...rgb,...hsl];
+  channels.forEach((el,i)=>el.querySelectorAll('input').forEach(x=>{if(source!==x)x.value=numbers[i]}));
  }
- hex.oninput=()=>{if(/^#?[a-f0-9]{6}$/i.test(hex.value))set('#'+hex.value.replace('#',''),hex)};
+ function set(color,source){update(color.match(/[a-f0-9]{2}/ig).map(n=>parseInt(n,16)),source)}
+ hex.oninput=()=>{if(/^#?[a-f0-9]{6}$/i.test(hex.value))set(hex.value,hex)};
  channels.forEach((el,i)=>el.querySelectorAll('input').forEach(x=>x.oninput=()=>{
-  if(x.value===''||!x.validity.valid)return;
-  set(value.slice(0,1+i*2)+Number(x.value).toString(16).padStart(2,'0')+value.slice(3+i*2),x)
+  if(!x.validity.valid||!x.value)return;
+  if(i<3){const rgb=value.slice(1).match(/../g).map(n=>parseInt(n,16));rgb[i]=+x.value;return update(rgb,x)}
+  hsl[i-3]=+x.value;
+  const [h,s,light]=hsl,l=light/100,a=s/100*Math.min(l,1-l);
+  update([0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))}),x,true)
  }));
- presets.forEach(({color},i)=>{let b=$('[data-act=p'+i+']',d);b.style.background=color;b.ariaLabel=color;b.onclick=()=>set(color)});
+ presets.forEach(({color,name},i)=>{const b=$('[data-act=p'+i+']',d);b.style.background=color;b.title=b.ariaLabel=name||mapSwatches[i][0];b.onclick=()=>set(color)});
  set(initial)
 }
-async function editTripColors(){
+async function editTripColors(check=true){
  if(!me())return openLogin();
- if(!pair?.palette?.shared)await pullPair(false,true);
+ if(check)await pullPair(false,true);
+ if(!me())return;
  if(!pair?.palette?.shared)return toast('共享配色未加载，请稍后同步');
  const {slots,version}=paletteData();
- const title=i=>i<4?mapNames[i]:mapSwatches[i-4][0];
- const chip=(x,i)=>button('<i style="background:'+x.color+'">'+(x.owner?'<b>'+x.owner[0]+'</b>':'')+'</i><span>'+title(i)+'</span>','shade'+i,'paint');
- const requests=slots.map((x,i)=>x.pending?'<article class=review><strong>'+title(i)+' · '+(me()==='CSX'?'ZYW 申请修改':'等待 CSX 审核')+'</strong><div class=compare><span style="background:'+x.color+'"></span>→<span style="background:'+x.pending+'"></span></div><small>'+x.color+' → '+x.pending+'</small>'+(me()==='CSX'?'<div class="filters mapTabs">'+button('保留原色','no'+i)+button('通过','yes'+i,'primary')+'</div>':'')+'</article>':'').join('');
- const d=sheet('环游中国配色',requests+'<h3>地图颜色</h3><div class=paintGrid>'+slots.slice(0,4).map(chip).join('')+'</div><h3>共享色板</h3><div class=paintGrid>'+slots.slice(4).map((x,i)=>chip(x,i+4)).join('')+'</div><p class=help>轻点色块修改 · 角标是最后修改人</p>');
+ const title=i=>i<4?mapNames[i]:slots[i].name||mapSwatches[i-4][0];
+ const chip=(x,i)=>button('<i style="background:'+x.color+'">'+(x.owner?'<b>'+x.owner[0]+'</b>':'')+'</i><span>'+esc(title(i))+'</span>','shade'+i,'paint');
+ const requests=slots.map((x,i)=>x.pending?'<article class=review><strong>'+esc(title(i))+' · '+(me()==='CSX'?'ZYW 申请修改':'等待 CSX 审核')+'</strong><div class=compare><span style="background:'+x.color+'"></span>→<span style="background:'+x.pending+'"></span></div><small>'+(x.pendingName?esc(x.pendingName)+' · ':'')+x.color+' → '+x.pending+'</small>'+(me()==='CSX'?'<div class="filters mapTabs">'+button('保留原色','no'+i)+button('通过','yes'+i,'primary')+'</div>':'')+'</article>':'').join('');
+ const d=sheet('环游中国配色',requests+'<h3>地图颜色 · 双方共享</h3><div class=paintGrid>'+slots.slice(0,4).map(chip).join('')+'</div><h3>共享色板</h3><div class=paintGrid>'+slots.slice(4).map((x,i)=>chip(x,i+4)).join('')+'</div><p class=help>轻点色块修改 · 角标是最后修改人</p>');
  slots.forEach((x,index)=>{
   const request=me()==='ZYW'&&x.owner==='CSX';
-  bind(d,'shade'+index,()=>colorEditor(title(index),x.color,async(color,editor)=>{
-   if(color===x.color)return editor.close();
+  bind(d,'shade'+index,()=>colorEditor(title(index),x.color,async(color,editor,name)=>{
+   if(color===x.color&&(index<4||name===title(index)))return editor.close();
    if(index<4&&tripColors().includes(color))return toast('四种地图颜色需要不同');
-   await send({op:'palette',index,version,color},editor);
-   if(!editor.open){d.close();editTripColors()}
-  },request?'提交给 CSX 审核':'保存',index<4?slots.slice(4):[]));
+   await send({op:'palette',index,version,color,name},editor);
+   if(!editor.open){d.close();editTripColors(false)}
+  },request?'提交给 CSX 审核':'保存',index<4?slots.slice(4):[],index>=4));
   for(const approve of [true,false])bind(d,(approve?'yes':'no')+index,async()=>{
-   await send({op:'review',approve,index,version},d);if(!d.open)editTripColors()
+   await send({op:'review',approve,index,version},d);if(!d.open)editTripColors(false)
   })
  })
 }
@@ -448,7 +468,7 @@ function preferences(){
  const m=mainEl();m.querySelector('.install')?.remove();m.querySelector('img[alt="心里的虎羊软件图标"]')?.closest('.panel')?.remove();
  m.insertAdjacentHTML('afterbegin','<section class=panel><div class="row between">'+(me()?button(avatar(me())+' '+me()+' · 头像','avatar','plain'):'未登录')+button(me()?'账号与同步':'账号与同步','account')+'</div><label class="row between">主题色<input type=color id=tint value="'+(localStorage.getItem('duoAccent')||'#b95170')+'"></label><div class="palette" role="group" aria-label="预设主题色">'+accents.map(([name,c])=>'<button type="button" data-accent="'+c+'" style="--swatch:'+c+'" aria-label="'+name+'" title="'+name+'"></button>').join('')+'</div><div class="settingsShortcuts">'+button('恢复主题色','reset','plain')+button('首页卡片装扮','style','plain')+button('分类标签','tags','plain')+'</div>'+button('<span>环游中国配色</span><span class="mapSample">'+tripColors().map(c=>'<i style="background:'+c+'"></i>').join('')+' ›</span>','tripColors','plain full row between')+'</section>');
  bind(m,'account',()=>me()&&!cloud.authRequired?cloudUi.menu():openLogin());bind(m,'style',()=>featured()?editStyle(featured()):editEvent());bind(m,'tags',()=>form('自定义分类',field('分类名，用逗号分开','<input name=tags value="'+esc((state.customTags||[]).join('，'))+'">'),(v,d)=>act(s=>s.customTags=[...new Set(v.tags.split(/[,，]/).map(x=>x.trim()).filter(Boolean))],()=>{d.close();render()})));
- bind(m,'tripColors',editTripColors);
+ bind(m,'tripColors',()=>editTripColors());
  markAccent();
  m.querySelectorAll('[data-accent]').forEach(b=>b.onclick=()=>{const input=$('#tint');input.value=b.dataset.accent;input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'))});
  $('#tint').onchange=e=>syncPrefs({accent:e.target.value});$('#tint').oninput=e=>{localStorage.setItem('duoAccent',e.target.value);paintAccent()};bind(m,'reset',()=>{syncPrefs({accent:''});localStorage.removeItem('duoAccent');document.documentElement.style.removeProperty('--accent');render()});
@@ -456,7 +476,7 @@ function preferences(){
  if(window.LoveNative){
   let install=m.querySelector('[data-act=install-help]')?.closest('.panel');
   if(install){install.innerHTML=button('更换桌面图标','native-icons','full');bind(install,'native-icons',showIcons)}
-  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.0.2','Android 2.0.2')
+  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.0.3','Android 2.0.3')
  }
 }
 function renderNotes(){
@@ -746,7 +766,12 @@ async function receive(v){
  const joined=Object.entries(v.visits||{}).filter(([code,x])=>x?.ZYW&&x.CSX&&!x.votes?.[id]&&!(pair?.visits?.[code]?.ZYW&&pair.visits[code].CSX));
  if(joined.length){sharedCities=true;setTimeout(()=>toast('新点亮 '+joined.length+' 座共同城市，去「我们的足迹」确认是否同行'),350)}
  if(id==='CSX'&&v.palette?.shared?.slots.some((x,i)=>x.pending&&pair?.palette?.shared?.slots[i]?.pending!==x.pending))setTimeout(()=>toast('ZYW 申请改色，请到设置 · 环游中国配色审核'),400);
- pair=v.partial?{...pair,...v}:v;await idbPair(id,pair).catch(()=>{})}
+ pair=v.partial?{...pair,...v}:v;
+ if(v.palette){
+  document.querySelectorAll('.mapSample i').forEach((chip,i)=>chip.style.background=tripColors()[i]);
+  if(page==='map'&&mapMode===1&&atlas&&$('dialog[open]')){const y=readingRoot().scrollTop;render();scrollPage(y)}
+ }
+ await idbPair(id,pair).catch(()=>{})}
 }
 
 

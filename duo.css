@@ -341,3 +341,18 @@ dialog .channel input[type=number]{width:75px}
 dialog .modal-foot button{min-height:45px;min-width:76px;transition:transform .15s}
 dialog button:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){.pull-sync,.pull-sync i,#page-scroll.pullBack{animation:none!important;transition:none!important}}
+
+.colorLab{display:grid;gap:10px}
+.colorLab .colorSample{position:sticky;top:0;z-index:2;height:64px;display:grid;place-items:center;font:600 17px ui-monospace,monospace;letter-spacing:1px;margin:0}
+.colorCodes{display:flex;gap:10px}
+.colorCodes label{flex:1;min-width:0;font-size:12px;color:var(--muted)}
+.colorCodes input{display:block;margin-top:4px;min-height:40px;padding:8px 12px}
+.colorLab .chooser:empty{display:none}
+.colorLab .chooser{display:flex;justify-content:space-between;gap:3px;margin:0}
+.colorLab .channels{padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.colorLab .channel{display:grid;grid-template-columns:14px minmax(0,1fr) 62px 14px;gap:8px;margin:5px 0;color:var(--muted);font-weight:600}
+.colorLab .channel input[type=number]{width:100%;min-height:34px;height:36px;padding:4px;text-align:center;appearance:textfield;font-size:16px}
+.colorLab input::-webkit-inner-spin-button{appearance:none}
+.colorLab .channel input[type=range]{width:100%;padding:0;min-height:30px;height:32px}
+.paintGrid .paint span{overflow-wrap:anywhere;max-width:100%;line-height:1.4}
+@media(max-height:740px){.colorLab{gap:6px}.colorLab .colorSample{height:46px}.colorLab .channel{margin:2px 0}}
