@@ -291,3 +291,11 @@ dialog::-webkit-scrollbar,dialog *::-webkit-scrollbar,textarea::-webkit-scrollba
  #app .panel:has(#tint)>div:first-child{gap:3px}
  #app .panel:has(#tint)>div:first-child button{padding-inline:6px;font-size:14px;white-space:nowrap}
 }
+
+#event-list .event,#event-list .event *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
+#event-list .event>*{pointer-events:none}
+#event-list.sorting{isolation:isolate;overflow-anchor:none}
+#app #event-list.sorting .event{position:relative;transition:transform .18s cubic-bezier(.22,.75,.25,1),scale .18s,box-shadow .18s;opacity:1}
+#app #event-list.sorting .event.lifted{z-index:2;scale:1.025;cursor:grabbing;box-shadow:0 12px 30px #160d2329,0 0 0 1.5px var(--accent);transition:scale .16s,box-shadow .16s;will-change:transform}
+#app #event-list.sorting .event.landing{z-index:2}
+@media(prefers-reduced-motion:reduce){#app #event-list.sorting .event,#app #event-list.sorting .event.lifted{transition:none;scale:1}}
