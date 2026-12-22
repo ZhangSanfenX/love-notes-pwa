@@ -1394,7 +1394,7 @@ function drawWishes(m){
    const a=document.createElement('article');
    const desc=w.deleteRequest?(w.owner===me()?'待处理删除申请':'已申请删除'):complete?'已实现':checked?'等对方确认':w.done.length?'等你确认':'待两人确认';
    a.className='panel task'+(complete?' achieved':'');
-   a.innerHTML=button(checked?'✓':'','done','tick'+(checked?' ticked':''))+'<div class="grow"><strong>'+esc(w.name)+'</strong><div class="taskMeta">'+avatar(w.owner)+esc(w.owner)+'<span>·</span>'+desc+(complete?'<span>· 历时 '+esc(dates.at(-1)[1])+'</span>':'')+(w.locks.length?ic('lock'):'')+'</div><div class="wishDates">'+compactWishDates(dates)+'</div></div>'+button('•••','more','plain');
+   a.innerHTML=button(checked?'✓':'','done','tick'+(checked?' ticked':''))+'<div class="grow"><strong>'+esc(w.name)+'</strong><div class="taskMeta">'+avatar(w.owner)+esc(w.owner)+'<span>·</span>'+desc+(complete?'<span>· 历时 '+esc(dates.at(-1)[1])+'</span>':'')+(w.locks.length?ic('lock'):'')+'</div><div class="wishDates">'+compactWishDates(dates)+'</div></div>'+button('','more','plain');
    const check=$('[data-act=done]',a),more=$('[data-act=more]',a);
    more.setAttribute('aria-label','心愿详情');
    check.setAttribute('aria-label',checked?'撤销我的确认':'确认完成');check.setAttribute('aria-pressed',checked);

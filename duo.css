@@ -80,6 +80,7 @@ html[data-theme=dark] #app .duoLink:not(.panel),html[data-theme=dark] #app .sear
 .taskMeta{display:flex;align-items:center;gap:5px;margin-top:5px;color:var(--muted);font-size:11px;flex-wrap:wrap}
 .taskMeta .avatar{width:16px;height:16px}#app .taskMeta svg{width:13px;height:13px}
 .task .tick,.task .plain{width:39px;height:42px;min-height:42px;padding:0;display:grid;place-items:center;background:none;color:var(--muted);position:relative;flex:none}
+.task [data-act=more]::before{content:"";width:3px;height:3px;border-radius:50%;background:currentColor;box-shadow:-6px 0 currentColor,6px 0 currentColor;opacity:.72}
 .task .tick:before{content:"";position:absolute;width:21px;height:21px;border:1.5px solid var(--muted);border-radius:50%}
 .task .ticked{color:var(--rose)}.task .ticked:before{border-color:currentColor}
 #app .task.achieved{background:color-mix(in srgb,var(--paper) 87%,var(--accent))}
