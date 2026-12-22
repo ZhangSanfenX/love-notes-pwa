@@ -81,7 +81,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.waitForSelector('.geoName .cityName');
   await p.locator('.tripViewport').scrollIntoViewIfNeeded();
   const box=await p.locator('.tripViewport').boundingBox();
-  for(const x of [60,110,183,242,282,0])await client.send('Input.dispatchTouchEvent',{type:x===60?'touchStart':x?'touchMove':'touchEnd',touchPoints:x?[{x,y:box.y+30}]:[]});
+  for(const x of [282,242,183,110,60,0])await client.send('Input.dispatchTouchEvent',{type:x===282?'touchStart':x?'touchMove':'touchEnd',touchPoints:x?[{x,y:box.y+30}]:[]});
   assert.equal(await p.locator('[data-act=ours]').getAttribute('aria-pressed'),'true');
   await p.waitForSelector('#cityPanel .cityPane:not([inert]) .duoLink');
   await p.click('#cityPanel .cityPane:not([inert]) .duoLink');await p.waitForSelector('[data-act=vote1]');

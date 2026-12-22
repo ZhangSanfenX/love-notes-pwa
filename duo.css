@@ -443,7 +443,6 @@ html[data-theme=dark] .mapSwitch{background:#10111780}
 html[data-theme=dark] .mapSwitch .mapThumb{background:color-mix(in srgb,var(--accent) 19%,var(--paper));box-shadow:inset 0 0 0 1px #ffffff0d}
 #app>nav button{touch-action:manipulation;transition:transform .16s ease-out,background-color .2s}
 #app>nav button:active,#app .mapSwitch button:active{transform:scale(.935);background:var(--soft)}
-.tripTrack{flex-direction:row-reverse}
 @media(prefers-reduced-motion:reduce){#app>nav button,#app .mapSwitch button{transition:none;transform:none!important}}
 
 /* Shared close affordance: 44px hit area, compact circular surface. */

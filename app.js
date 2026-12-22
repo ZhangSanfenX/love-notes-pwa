@@ -665,7 +665,7 @@ function cityLists(m){
   sharedCities=!!i;
   panel.listSignature=JSON.stringify([sharedCities,me(),...visits.map((v,k)=>[!!v[0],!!v[1],states[k]])]);
   tabs.style.setProperty('--side',i);
-  track.style.transform='translateX('+(100*i)+'%)';
+  track.style.transform='translateX('+(-100*i)+'%)';
   [...tabs.children].forEach((b,k)=>{
    b.setAttribute('aria-pressed',String(i===k));
    track.children[k].inert=i!==k;
@@ -691,8 +691,8 @@ function cityLists(m){
    drag.active=true;view.setPointerCapture(e.pointerId);track.style.transition='none';
    track.children[1-drag.start].style.height='auto'
   }
-  const move=drag.start===0&&dx<0||drag.start===1&&dx>0?18*Math.tanh(dx/125):dx;
-  track.style.transform='translateX('+(drag.start*view.clientWidth+move)+'px)'
+  const move=drag.start===0&&dx>0||drag.start===1&&dx<0?18*Math.tanh(dx/125):dx;
+  track.style.transform='translateX('+(-drag.start*view.clientWidth+move)+'px)'
  };
  view.onpointerup=view.onpointercancel=e=>{
   if(!drag||!e.isPrimary)return;
@@ -700,8 +700,8 @@ function cityLists(m){
   if(!active)return;
   block=performance.now()+280;track.style.transition='';
   const dx=e.clientX-x,flip=e.type==='pointerup'&&(Math.abs(dx)>view.clientWidth*.21||Math.abs(dx)>25&&performance.now()-t<260);
-  if(flip&&start===0&&dx< -mainThreshold(view)){switchMap(0,-1);return}
-  show(flip?Number(dx>0):start)
+  if(flip&&start===0&&dx>mainThreshold(view)){switchMap(0,1);return}
+  show(flip?Number(dx<0):start)
  };
 }
 const libraries=new Map();
@@ -791,9 +791,9 @@ function mapGestures(root){
   if(!m.isConnected)return;
   if(e.type==='pointerup'&&Math.abs(dx)>mainThreshold(m)){
    const panel=$('#cityPanel',m);
-   if(mapMode===1&&lower&&panel&&(dx>0||sharedCities)){
-    panel.selectSide(Number(dx>0))
-   }else{
+   if(mapMode===1&&lower&&panel&&(dx<0||sharedCities)){
+    panel.selectSide(Number(dx<0))
+   }else if(mapMode===0?dx<0:dx>0){
     switchMap(1-mapMode,Math.sign(dx));return
    }
   }

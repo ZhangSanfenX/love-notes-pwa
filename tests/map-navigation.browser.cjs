@@ -37,13 +37,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    await p.waitForTimeout(400)
   };
   await nav.click();await selected(0);
-  await swipe('.mapSwitch',true);await selected(1);
+  await swipe('.mapSwitch',true);await selected(0);
+  await swipe('.mapSwitch',false);await selected(1);
   await p.waitForSelector('#cityPanel');
-  await swipe('.tripViewport',true);
-  assert.equal(await p.locator('[data-act=ours]').getAttribute('aria-pressed'),'true');
   await swipe('.tripViewport',false);
+  assert.equal(await p.locator('[data-act=ours]').getAttribute('aria-pressed'),'true');
+  await swipe('.tripViewport',true);
   assert.equal(await p.locator('[data-act=mine]').getAttribute('aria-pressed'),'true');
-  await swipe('.tripViewport',false);await selected(0);
+  await swipe('.tripViewport',true);await selected(0);
   await nav.click();await selected(1);await p.waitForSelector('#cityPanel');
   await p.evaluate(()=>document.querySelector('#page-scroll').scrollTop=200);
   await nav.dblclick();await p.waitForTimeout(650);
