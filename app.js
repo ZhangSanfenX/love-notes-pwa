@@ -64,12 +64,30 @@ function render(){
   heroObserver?.disconnect();installCompose(null);applyTheme();shell();
   const reader=readingRoot(),hold=()=>{clearTimeout(interactionRelease);touchReading=true;},release=()=>{clearTimeout(interactionRelease);interactionRelease=setTimeout(()=>{touchReading=false;if(cloudDirty){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);}},120);};reader.onscroll=()=>{lastReadingScroll=performance.now();if(cloudDirty){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);}};for(const event of ['pointerdown','touchstart'])reader.addEventListener(event,hold,{passive:true});for(const event of ['pointerup','touchend','pointercancel','touchcancel'])reader.addEventListener(event,release,{passive:true});document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>tapDock(b.dataset.page));bind(document,'settings',()=>{previous=page;page='settings';render();scrollPage(0);});({together:dashboard,map:showMap,home:renderHome,cards:renderCards,notes:renderNotes,settings:renderSettings})[page]();if(page==="settings")preferences();paintStorageNotice();
 }
-function renderHome(){
+let eventQuery='';
+function renderHome(step=0){
+  if(typeof step!=='number')step=0;
   const main=$('#main'),e=featured();const upcoming=reminders(state).slice(0,1);
   fab('记录',()=>editEvent());main.innerHTML=`<button class="duoLink" data-act="cards">纪念卡与小组件 ${ic('right')}</button><div class="filters">${['全部','纪念日','生日','倒数日','大事记',...(state.customTags||[])].map(f=>`<button data-filter="${esc(f)}" class="${filter===f?'selected':''}">${esc(f)}</button>`).join('')}</div><p class="help">长按卡片可拖动排序</p><div id="event-list"></div><p class="footer-quote">“平凡的一天，因为有你，变得特别。”</p>`;
-  const events=orderedEvents(state.events).filter(x=>filter==='全部'||x.type===filter||x.tag===filter);
+  const bar=$('.filters',main),tabs=[...bar.children];
+  const search=document.createElement('button');search.className='eventSearch';search.type='button';
+  search.innerHTML=searchGlyph+(eventQuery?'已筛选':'搜索');search.onclick=()=>{
+   const d=form('搜索纪念日','<input name="q" aria-label="关键词" placeholder="名称、日期或分类">',v=>{eventQuery=v.q.trim();d.close();renderHome();scrollPage(0)},'搜索');
+   const field=$('input',d);field.value=eventQuery;field.focus();
+   $('.modal-foot',d).insertAdjacentHTML('afterbegin',button('清除','clear','plain'));
+   bind(d,'clear',()=>{eventQuery='';d.close();renderHome();scrollPage(0)})
+  };
+  const tools=document.createElement('div');tools.className='eventTools';
+  main.prepend(tools);tools.append($('.duoLink',main),search);
+  const events=orderedEvents(state.events).filter(x=>(filter==='全部'||x.type===filter||x.tag===filter)&&matchesText([x.title,x.date,dateLabel(x),x.type,x.tag,x.note],eventQuery));
   $('#event-list').innerHTML=events.length?events.map(x=>{const v=count(x),im=withScene(x.cardStyle).photo||sticker(x.cardStyle);return `<button class="event" data-id="${esc(x.id)}">${im?`<img style="filter:blur(${withScene(x.cardStyle).photo?(+x.cardStyle.blur||0)*.07:0}px) brightness(${withScene(x.cardStyle).photo?1-(+x.cardStyle.shade||40)/100:1})" class="pet ${withScene(x.cardStyle).photo?'event-photo':''}" alt="" src="${esc(im)}">`:'<span class="heart" style="font-size:30px">♡</span>'}<div class="grow"><div class="event-title">${esc(x.title)}</div><div class="event-date">${esc(dateLabel(x))} · ${esc(x.type)}${x.annual?' · 每年':''}</div></div><div class="event-count"><strong>${v.n}</strong><small>${esc(v.unit)}</small></div></button>`;}).join(''):`<div class="empty"><img src="./assets/couple.png" alt="小老虎和小羊抱爱心"><h3>把第一次，和每一次都收好</h3><p>恋爱纪念、彼此生日、下一次见面……<br>从一个特别的日子开始吧。</p>${button('＋ 添加第一个日子','new-event','primary full')}</div>`;
-  bind(main,'cards',()=>{page='cards';render()});bind(main,'new-event',()=>editEvent());bind(main,'hero-style',()=>e?editStyle(e):editEvent());bind(main,'hero',()=>e?eventDetail(e):editEvent());main.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderHome();});main.querySelectorAll('.event').forEach(b=>b.onclick=()=>eventDetail(state.events.find(x=>x.id===b.dataset.id)));installEventDrag($('#event-list'),()=>state.events,events=>act(s=>s.events=events,()=>{const y=readingRoot().scrollTop;renderHome();scrollPage(y);toast('顺序已保存')}),toast);
+  const list=$('#event-list'),index=tabs.findIndex(b=>b.dataset.filter===filter);
+  if(!events.length&&eventQuery)list.innerHTML='<p class="help">没有匹配的日子</p>';
+  if(index>=0)bar.scrollLeft=Math.max(0,tabs[index].offsetLeft-bar.clientWidth/2+tabs[index].offsetWidth/2);
+  swipeSection(list,delta=>tabs[index+delta]?.click());
+  slideIn(list,step);
+  if(step&&!quietMotion())tabs[index]?.animate([{opacity:.65,transform:'scale(.95)'},{opacity:1,transform:'none'}],{duration:190});
+  bind(main,'cards',()=>{page='cards';render()});bind(main,'new-event',()=>editEvent());bind(main,'hero-style',()=>e?editStyle(e):editEvent());bind(main,'hero',()=>e?eventDetail(e):editEvent());main.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{if(filter===b.dataset.filter)return;filter=b.dataset.filter;renderHome(tabs.indexOf(b)-index);scrollPage(0);});main.querySelectorAll('.event').forEach(b=>b.onclick=()=>eventDetail(state.events.find(x=>x.id===b.dataset.id)));installEventDrag($('#event-list'),()=>state.events,events=>act(s=>s.events=events,()=>{const y=readingRoot().scrollTop;renderHome();scrollPage(y);toast('顺序已保存')}),toast);
 }
 function renderDuration(node,control,e,mode){
  const parts=[0,1,2,3].map(i=>detailDuration(e,i));
@@ -145,7 +163,7 @@ const localExpansion=new Map();
 function scrollPage(y){const root=readingRoot();if(root)root.scrollTop=y;}
 function refreshNotes(preserve=true){if(page!=='notes')return;const saved=preserve?captureReading():null;if(saved?.y>0&&saved.expanded&&saved.key){if(saved.key.startsWith('local:'))localExpansion.set(saved.key.slice(6),true);else cloudUi?.preserveOpen(saved.key);}renderNotes();restoreReading(saved);if(!preserve)scrollPage(0);$('#main')?.setAttribute('aria-busy','false');}
 function flushCloudView(){if(page!=='notes'||!cloudDirty)return;if(touchReading||performance.now()-lastReadingScroll<250){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);return;}if(!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea')){cloudDirty=false;refreshNotes();}}
-function updateCloudView(kind='data'){if(kind==='status'&&!cloud?.busy)queueMicrotask(checkConflicts);cloudUi?.updateStatus();if(watchedUser!==cloud?.session?.user.id){wishDraft='';document.querySelector('dialog.wishEditor[open]')?.close();footDrafts.clear();if(!me())for(let u of people){caches.delete('duo-photos-'+u);idbPair(u,null)}watchedUser=cloud?.session?.user.id;pair=null;pairCheck=0;mediaMemory.clear();extra="";if(me())pullPair(true);else if(page==='settings')setTimeout(render,0);armLiveSync(true,true);}if(kind==='status')return;cloudDirty=true;if(page==='notes')$('#main')?.setAttribute('aria-busy','true');clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,90);}
+function updateCloudView(kind='data'){if(kind==='status'&&!cloud?.busy)queueMicrotask(checkConflicts);cloudUi?.updateStatus();if(watchedUser!==cloud?.session?.user.id){wishDraft='';wishQuery='';document.querySelector('dialog.wishEditor[open]')?.close();footDrafts.clear();if(!me())for(let u of people){caches.delete('duo-photos-'+u);idbPair(u,null)}watchedUser=cloud?.session?.user.id;pair=null;pairCheck=0;mediaMemory.clear();extra="";if(me())pullPair(true);else if(page==='settings')setTimeout(render,0);armLiveSync(true,true);}if(kind==='status')return;cloudDirty=true;if(page==='notes')$('#main')?.setAttribute('aria-busy','true');clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,90);}
 function armLiveSync(immediate=false,force=false){clearTimeout(liveTimer);if(storage?.needsReview||document.visibilityState!=='visible'||!navigator.onLine||!cloud?.session)return;liveTimer=setTimeout(async()=>{await cloud.probe(force);armLiveSync();},immediate?Math.max(0,5000-(Date.now()-cloud.lastProbe)):syncDelay(page==='notes',cloud.probeFailures));}
 function collapseNotes(){if(extra)return;suppressSearchReveal();localExpansion.clear();cloudUi?.resetExpansion();act(s=>s.journalCollapsed=true,()=>renderNotes());}
 function journalBase(){if(cloudUi?.active()){cloudUi.render($('#main'));return;}const main=$('#main');main.innerHTML=`<div class="journal-heading section"><h2>小小的爱只为你</h2>${button('全部收起 ⌃','collapse-all','fold-all')}</div><div class="journal-sticky">${searchControls(esc)}</div><div id="notes-list" style="margin-top:20px"></div>`;const draw=()=>{const notes=state.notes.filter(n=>matchesJournal(n,journalFilter)).slice().sort((a,b)=>Date.parse(b.modifiedAt||b.date.replace(' ','T'))-Date.parse(a.modifiedAt||a.date.replace(' ','T')));$('#notes-list').innerHTML=notes.length?notes.map((n,index)=>{const open=localExpansion.has(n.id)?localExpansion.get(n.id):searchReveal()||index===0&&!state.journalCollapsed;return open?`<article class="panel" data-note-anchor="local:${esc(n.id)}"><div class="row note-head"><img class="pet ${keywordHit(MOODS[n.mood])?'mood-hit':''}" src="${pet(n.tiger!==false,n.mood)}" alt="${MOODS[n.mood]}"><div class="grow"><h3 style="margin:0 0 7px">${highlight(MOODS[n.mood])}的一天</h3><span class="small muted">${highlight(n.date.replace('T',' '))}</span></div><div class="note-fold-row"><button type="button" data-local-fold="${esc(n.id)}" data-latest="${index===0}" data-open="true">收起 ⌃</button></div></div><p class="note-text">${highlight(n.text)}</p>${n.photos?.length?`<div class="note-photos">${n.photos.map((p,i)=>`<img data-note="${esc(n.id)}" data-photo="${i}" src="${esc(p)}" alt="日记照片 ${i+1}" loading="lazy">`).join('')}</div>`:''}<div class="note-actions row between"><span class="small muted">♡ 平凡的小事，也值得珍藏</span><button type="button" data-edit="${esc(n.id)}">编辑</button></div></article>`:`<article class="panel compact-note" data-note-anchor="local:${esc(n.id)}"><button type="button" class="compact-toggle" data-local-fold="${esc(n.id)}" data-latest="${index===0}" data-open="false" aria-expanded="false"><img class="pet ${keywordHit(MOODS[n.mood])?'mood-hit':''}" src="${pet(n.tiger!==false,n.mood)}" alt="${MOODS[n.mood]}"><span class="grow"><span class="small muted">${highlight(MOODS[n.mood])} · ${highlight(n.date.replace('T',' '))}</span><span class="one-line">${highlight(n.text||'珍藏的照片')}</span></span><span>⌄</span></button></article>`;}).join(''):`<div class="empty"><img src="./assets/couple.png" alt="虎羊抱心"><h3>${journalFilter.query||journalFilter.from||journalFilter.until?'没有找到这段回忆':'今天，想给未来留点什么？'}</h3><p>一句碎碎念、一张照片、一点小心动。<br>这里都替你好好收着。</p></div>`;main.querySelectorAll('[data-local-fold]').forEach(b=>b.onclick=()=>{const y=readingRoot()?.scrollTop||0;localExpansion.set(b.dataset.localFold,b.dataset.open!=='true');draw();scrollPage(y);});main.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editNote(state.notes.find(n=>n.id===b.dataset.edit)));main.querySelectorAll('[data-photo]').forEach(im=>im.onclick=()=>openPhotoGallery(sheet,state.notes.find(n=>n.id===im.dataset.note).photos,+im.dataset.photo));bind(main,'new-note',()=>editNote());};mountSearch(main,()=>{localExpansion.clear();draw();});installCompose(()=>editNote());markNoteCompose(!!noteDrafts.get(cloud?.session?.user.id||'local',noteDraftKey('local'),'note'));draw();bind(main,'collapse-all',collapseNotes);cloudUi?.mountBar(main);}
@@ -208,7 +226,7 @@ async function exportCard(e,style,square){style=withScene(style);
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function installHelp(){const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;const d=sheet('把恋爱手记放在主屏幕',`<div class="status">${standalone?'✓ 已从主屏幕打开':'当前在浏览器中打开'}<br>${navigator.onLine?'已联网':'当前离线'} · ${navigator.serviceWorker.controller?'离线程序已就绪':'首次打开请联网等待离线程序准备'}</div><ol class="install-help"><li>在 iPhone 的 <strong>Safari</strong> 打开本站。</li><li>轻点分享按钮，选择“添加到主屏幕”；如有“作为网页 App 打开”，请开启。</li><li>确认添加后，从桌面的爱心图标打开。</li></ol><p class="help">首次打开需联网，离线程序就绪后可在断网时记日子和日记。Safari 与主屏幕版可能使用独立存储，建议安装后再正式记录；切换前可导出备份。</p><p class="help">iPhone 桌面小组件需原生 App；提醒请在设置中导出日历。系统清理网站数据、移除网页 App 或更换手机可能丢失记录，请定期备份。</p><p class="help">iPhone 图标固定使用“心里的虎羊”。已安装的桌面图标不保证随程序自动刷新；换图标前先导出备份，再从 Safari 添加新的网页 App，确认数据已恢复后再处理旧入口。</p>${installPrompt?button('安装到这台设备','install','primary full'):''}`);bind(d,'install',async()=>{await installPrompt.prompt();installPrompt=null;d.close();});}
-function renderSettings(){const main=$('#main'),r=reminders(state);main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('我们的称呼',`<input id="names" maxlength="40" value="${esc(state.names||'ZYW♥CSX')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 ${r.length} 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.0.9<br>愿每一个普通日子，都有被爱的证据。</p>`;
+function renderSettings(){const main=$('#main'),r=reminders(state);main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('我们的称呼',`<input id="names" maxlength="40" value="${esc(state.names||'ZYW♥CSX')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 ${r.length} 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.1.0<br>愿每一个普通日子，都有被爱的证据。</p>`;
   if(workspaceHistory().length){const panel=document.createElement('section');panel.className='panel stack';panel.innerHTML='<h3>本机恢复记录</h3><p class="help">当前使用恢复后的手记。恢复前的本机资料仍保留，切换只用于核对或导出，不会自动合并两边内容。</p>'+button('查看恢复前的本机资料','previous-workspace');main.append(panel);bind(panel,'previous-workspace',()=>confirmAction('切换查看恢复前的资料？','两边数据均保留，不会自动合并。若旧资料仍不可读取，可在恢复页返回上次打开的手记。',previousWorkspace));}
   $('#anniversary-detail-style').value=state.anniversaryDetailStyle||'card';$('#anniversary-detail-style').onchange=ev=>act(s=>s.anniversaryDetailStyle=ev.target.value,()=>toast('详情样式已保存'));
   $('#appearance').value=state.appearance||'system';$('#appearance').onchange=ev=>act(s=>s.appearance=ev.target.value,render);bind(main,'save-names',()=>act(s=>s.names=$('#names').value.trim()||'ZYW♥CSX',()=>toast('已经记住啦')));bind(main,'install-help',installHelp);bind(main,'calendar',()=>{if(!r.length)return toast('请先编辑一个日子，开启日期或里程碑提醒');download(new Blob([calendar(state)],{type:'text/calendar;charset=utf-8'}),'恋爱手记提醒.ics');toast('日历文件已生成，请打开后导入系统日历');});bind(main,'backup',()=>{download(new Blob([JSON.stringify({format:'lovenotes-pwa',version:1,exported:new Date().toISOString(),data:state},null,2)],{type:'application/json'}),`恋爱手记备份-${today()}.json`);toast('请妥善保存备份，其中包含照片和日记');});bind(main,'restore',importBackup);bind(main,'milestones',manageDefaults);bind(main,'persist',async()=>{try{toast(await navigator.storage?.persist?.()?'已获得本机持久保存许可，仍建议定期备份':'浏览器暂未允许持久保存，请定期导出备份');}catch{toast('当前浏览器不提供持久保存，请定期备份');}});bind(main,'update',checkUpdate);
@@ -382,7 +400,7 @@ function duoRequest(action){
    }
   }
   if(result.places)result.places.sort((a,b)=>b.createdAt-a.createdAt);
-  if(result.wishes)result.wishes.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if(result.wishes)result.wishes.sort(wishOrder);
   if(!pair){for(const key of ['visits','moods','avatars'])result[key]??={};for(const key of ['places','wishes'])result[key]??=[]}
   if(owner===me())await receive(result);
   return {rev:cursor,changed:true,kinds:new Set(changes.map(x=>x.kind))}
@@ -568,7 +586,7 @@ function preferences(){
  if(window.LoveNative){
   let install=m.querySelector('[data-act=install-help]')?.closest('.panel');
   if(install){install.innerHTML=button('更换桌面图标','native-icons','full');bind(install,'native-icons',showIcons)}
-  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.0.9','Android 2.0.9')
+  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.1.0','Android 2.1.0')
  }
 }
 function renderNotes(){
@@ -577,7 +595,19 @@ function renderNotes(){
  else{m.onclick=null;installCompose(null);m.innerHTML=''}
  let scope=extra||cloudUi.scope();
  m.insertAdjacentHTML('afterbegin','<div class="row between duoStatus">'+button(avatar(me())+' '+esc(me()),'account','plain')+'<small class="cloud-status grow">'+esc(cloud.status)+'</small>'+'</div><div class="filters duoTabs">'+[['shared','共享本'],['private','日记本'],['album','相册'],['wishes','心愿单']].map(([k,n])=>button(n,k,scope===k?'selected':'')).join('')+'</div>');
- bind(m,'account',editAvatar);for(const k of ['shared','private','album','wishes'])bind(m,k,()=>{extra=['album','wishes'].includes(k)?k:'';if(!extra)cloudUi.setScope(k);scrollPage(0);renderNotes()});
+ const sections=['shared','private','album','wishes'],nav=$('.duoTabs',m);
+ bind(m,'account',editAvatar);
+ function switchNotes(k){
+  if(!k||k===scope)return;
+  extra=['album','wishes'].includes(k)?k:'';
+  if(!extra)cloudUi.setScope(k);
+  scrollPage(0);renderNotes();
+  const step=sections.indexOf(k)-sections.indexOf(scope);
+  slideTab($('.duoTabs',m),step);
+  slideIn($('.duoTabs',m)?.nextElementSibling,step)
+ }
+ for(const k of sections)bind(nav,k,()=>switchNotes(k));
+ swipeSection(nav,step=>switchNotes(sections[sections.indexOf(scope)+step]));
  if(extra==='album'){
  const rows=[];
  function collect(item,shared){
@@ -781,24 +811,56 @@ const mainThreshold=el=>Math.min(115,Math.max(65,el.clientWidth*.245));
 function switchMap(next,direction=mapMode-next){
  if(page!=='map'||next===mapMode||$('dialog[open]'))return;
  resetDock();
- const old=mainEl(),root=readingRoot(),prior=mapMode;
+ const m=mainEl(),tabs=$('.mapSwitch',m);
  if(atlas){atlas.remove();atlas=null}
  installCompose(null);
- const m=document.createElement('main');m.id='main';old.replaceWith(m);
- mapMode=next;root.scrollTop=0;
+ mapMode=next;readingRoot().scrollTop=0;
+ if(!tabs)return showMap();
+ tabs.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===next)));
+ $('.mapThumb',tabs).style.transform='translateX('+next*100+'%)';
+ $('.mapBody',m)?.remove();
  const ready=showMap();
- if(!quietMotion()){
-  const tabs=$('.mapSwitch',m);
-  if(!tabs)return;
-  tabs.animate([{transform:'translateY(-3px)'},{transform:'none'}],{duration:300});
-  tabs.querySelector('.mapThumb').animate([
-   {transform:'translateX('+prior*100+'%)'},{transform:'translateX('+next*100+'%)'}
-  ],{duration:345,easing:'cubic-bezier(.22,.8,.2,1)'});
-  $('.mapBody',m)?.animate([
-   {opacity:.42,transform:'translateX('+(-direction*42)+'px) scale(.985)'},{opacity:1,transform:'none'}
-  ],{duration:390,easing:'cubic-bezier(.2,.76,.23,1)'})
- }
+ slideIn($('.mapBody',m),-direction);
  return ready
+}
+function slideTab(bar,step){
+ if(!bar||quietMotion()||!step)return;
+ bar.querySelector('.tabSlide')?.remove();
+ const selected=bar.querySelector('.chosen,.selected');
+ if(!selected)return;
+ const plate=document.createElement('i');
+ plate.className='tabSlide';
+ selected.append(plate);
+ const fx=plate.animate([{transform:'translateX('+(-step*(selected.offsetWidth+4))+'px)'},{transform:'none'}],{duration:230,easing:'cubic-bezier(.2,.8,.25,1)'});
+ bar.classList.add('sliding');
+ fx.onfinish=()=>{plate.remove();if(!bar.querySelector('.tabSlide'))bar.classList.remove('sliding')}
+}
+function slideIn(el,step){
+ if(!el||!step||quietMotion())return;
+ el.animate([{transform:'translateX('+Math.sign(step)*24+'px)',opacity:.83},{transform:'none',opacity:1}],{duration:245,easing:'cubic-bezier(.2,.75,.25,1)'})
+}
+function swipeSection(el,move){
+ let start,block=false;
+ el.addEventListener('pointerdown',e=>{
+  block=false;
+  start=e.isPrimary&&e.button===0&&!e.target.closest('input,textarea,.filters:not(.duoTabs),.tick,[data-act=more]')?{id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),target:e.target}:null
+ });
+ el.addEventListener('pointercancel',()=>start=null);
+ el.addEventListener('pointermove',e=>{
+  if(!start||start.id!==e.pointerId||start.horizontal)return;
+  const x=Math.abs(e.clientX-start.x),y=Math.abs(e.clientY-start.y);
+  if(Math.max(x,y)<10)return;
+  if(y*1.4>x||el.querySelector('.sorting')){start=null;return}
+  start.horizontal=true
+ });
+ el.addEventListener('pointerup',e=>{
+  const from=start;start=null;
+  if(!from?.horizontal||from.id!==e.pointerId||el.querySelector('.sorting'))return;
+  block=true;
+  const dx=from.x-e.clientX;
+  if(Math.abs(dx)>(performance.now()-from.time<290?38:68))move(Math.sign(dx),from.target)
+ });
+ el.addEventListener('click',e=>{if(block&&e.detail){e.preventDefault();e.stopImmediatePropagation()}},true)
 }
 function mapGestures(root){
  let drag,blocked=0;
@@ -813,7 +875,7 @@ function mapGestures(root){
   }
   blocked=0;
   const tab=el.closest('.mapSwitch button');
-  drag={x:e.clientX,y:e.clientY,id:e.pointerId,tab,lower:!!el.closest('#cityPanel,.keys,.keys + .row'),m:mainEl()}
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId,tab,lower:!!el.closest('#cityPanel,.keys,.keys + .row'),m:$('.mapBody')||mainEl()}
  };
  root.onpointermove=e=>{
   if(!drag||e.pointerId!==drag.id||!drag.m.isConnected)return;
@@ -862,8 +924,10 @@ async function showMap(){
   if(!host.isConnected)return;
  }
  const glyphs=['M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM12 8c-3-4-7 1 0 5 7-4 3-9 0-5Z','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c6 6 6 14 0 20-6-6-6-14 0-20Z'];
+ if(!$('.mapSwitch',host)){
  host.innerHTML='<div class="mapSwitch" role="group" aria-label="切换足迹地图"><i class="mapThumb" style="transform:translateX('+t*100+'%)"></i>'+['一起走过','环游中国'].map((n,i)=>'<button type="button" data-act="map'+i+'" aria-pressed="'+(i===t)+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyphs[i]+'"/></svg>'+n+'</button>').join('')+'</div>';
  for(let i=0;i<2;i++)bind(host,'map'+i,()=>switchMap(i));
+ }
  const m=document.createElement('div');m.className='mapBody';host.append(m);
  if(!me())m.insertAdjacentHTML('beforeend',button('登录后记录足迹','login','full'));bind(m,'login',openLogin);
  if(t){
@@ -1264,28 +1328,93 @@ new MutationObserver(records=>{
  }
 }).observe(document.body,{childList:true,subtree:true});
 
-let wishFilter=0;
-function drawWishes(m){
- const all=pair?.wishes||[],finished=all.filter(w=>w.done.length===2).sort((a,b)=>(b.completedAt||'').localeCompare(a.completedAt||'')),todo=all.filter(w=>w.done.length<2);
- const list=[...todo,...finished].filter(w=>wishFilter===0||(wishFilter===2)===(w.done.length===2));
- m.insertAdjacentHTML('beforeend','<div class="wishHead"><div class="row between"><h2>一起实现</h2><small>已完成 '+finished.length+' / '+all.length+'</small></div><progress max="'+(all.length||1)+'" value="'+finished.length+'"></progress><div class="wishTabs">'+['全部','未完成','已完成'].map((name,i)=>button(name,'wf'+i,wishFilter===i?'chosen':'')).join('')+'</div></div>');
- for(let i=0;i<3;i++)bind(m,'wf'+i,()=>{wishFilter=i;renderNotes();scrollPage(0)});
- if(!list.length)m.insertAdjacentHTML('beforeend','<p class="help">'+['许下第一个心愿吧','心愿都实现啦','等你们一起确认第一件心愿'][wishFilter]+'</p>');
- for(let w of list){
- const complete=w.done.length===2,checked=w.done.includes(me()),locked=w.locks.includes(me()),a=document.createElement('article');
- const time=w.completedAt?new Date(w.completedAt).toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'';
- const desc=complete?'已实现 '+(time||'· 时间未记录'):checked?'等对方确认':w.done.length?'等你确认':'待两人确认';
- a.className='panel task'+(complete?' achieved':'');
- a.innerHTML=button(checked?'✓':'','done','tick'+(checked?' ticked':''))+'<div class="grow"><strong>'+esc(w.name)+'</strong><div class="taskMeta">'+avatar(w.owner)+esc(w.owner)+'<span>·</span>'+esc(desc)+(w.locks.length?ic('lock'):'')+'</div></div>'+button('•••','more','plain');
- let b=$('[data-act=done]',a);b.setAttribute('aria-label',checked?'撤销我的确认':'确认完成');b.setAttribute('aria-pressed',checked);
- b.onclick=()=>{const act=async()=>{
-  if(b.disabled)return;b.disabled=true;b.classList.add('savingWish');
-  try{await send({op:'done',id:w.id,checked:!checked})}
-  finally{b.disabled=false;b.classList.remove('savingWish')}
- };checked?confirmAction('撤销完成确认？','心愿将回到未完成列表。',act):act()};
- bind(a,'more',()=>{let d=sheet('心愿详情','<h3>'+esc(w.name)+'</h3>'+people.map(u=>'<p>'+avatar(u)+' '+u+'　'+(w.done.includes(u)?'已确认':'待确认')+(w.locks.includes(u)?' · 已锁定':'')+'</p>').join('')+button(locked?'解除我的锁':'锁定心愿','lock','full')+(w.owner===me()&&!w.locks.length?button('删除心愿','del','plain full'):''));
- bind(d,'lock',()=>send({op:'locks',id:w.id,checked:!locked},d));bind(d,'del',()=>{confirmAction('删除这条心愿？','删除后无法恢复。',()=>send({op:'delete',id:w.id},d))})});m.append(a)
+const searchGlyph='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>';
+const matchesText=(values,q)=>!q||values.join(' ').toLowerCase().includes(q.toLowerCase());
+let wishFilter=0,wishQuery='';
+function wishOrder(a,b){
+ return Number(a.done.length===2)-Number(b.done.length===2)||(Number(a.createdAt)||Infinity)-(Number(b.createdAt)||Infinity)||a.id.localeCompare(b.id)
+}
+const wishTime=t=>t?new Date(t).toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).replaceAll('/','-'):'未记录';
+function wishDates(w){
+ const times=[['创建',wishTime(w.createdAt)],['最后修改',w.editedAt?wishTime(w.editedAt):'暂无']];
+ if(w.done.length===2){
+  const days=w.createdAt&&w.completedAt?Math.max(0,Math.floor((Date.parse(w.completedAt)-w.createdAt)/86400000)):null;
+  times.push(['完成',wishTime(w.completedAt)],['历时',days===null?'未记录':days?days+' 天':'不足 1 天'])
  }
+ return times
+}
+function drawWishes(m){
+ const all=[...(pair?.wishes||[])].sort(wishOrder),finished=all.filter(w=>w.done.length===2);
+ m.insertAdjacentHTML('beforeend','<section class="wishBoard"><div class="wishHead"><div class="row between"><h2>一起实现</h2><small>已完成 '+finished.length+' / '+all.length+'</small></div><progress max="'+(all.length||1)+'" value="'+finished.length+'"></progress><label class="wishSearch">'+searchGlyph+'<input type="search" placeholder="搜索心愿、创建人或日期" aria-label="搜索心愿"></label><div class="wishTabs">'+['全部','未完成','已完成'].map((name,i)=>button(name,'wf'+i)).join('')+'</div></div><div class="wishList"></div></section>');
+ const head=$('.wishHead',m),input=$('input',head),list=$('.wishList',m),tabs=[...head.querySelectorAll('button')];
+ input.value=wishQuery;input.oninput=()=>{wishQuery=input.value;draw()};
+ tabs.forEach((t,i)=>t.onclick=()=>{const step=i-wishFilter;wishFilter=i;draw();slideTab(t.closest('.wishTabs'),step);slideIn(list,step)});
+ swipeSection($('.wishBoard',m),delta=>tabs[wishFilter+delta]?.click());
+ function draw(){
+  tabs.forEach((t,i)=>{t.classList.toggle('chosen',i===wishFilter);t.setAttribute('aria-pressed',String(i===wishFilter))});
+  list.replaceChildren();
+  for(const w of all){
+   const complete=w.done.length===2,checked=w.done.includes(me());
+   if(wishFilter&&(wishFilter===2)!==complete)continue;
+   const dates=wishDates(w);
+   if(!matchesText([w.name,w.owner,...dates.map(x=>x[1])],wishQuery.trim()))continue;
+   const a=document.createElement('article');
+   const desc=w.deleteRequest?(w.owner===me()?'待处理删除申请':'已申请删除'):complete?'已实现':checked?'等对方确认':w.done.length?'等你确认':'待两人确认';
+   a.className='panel task'+(complete?' achieved':'');
+   a.innerHTML=button(checked?'✓':'','done','tick'+(checked?' ticked':''))+'<div class="grow"><strong>'+esc(w.name)+'</strong><div class="taskMeta">'+avatar(w.owner)+esc(w.owner)+'<span>·</span>'+desc+(w.locks.length?ic('lock'):'')+'</div><div class="wishDates">'+dates.map(([k,v])=>'<span>'+k+' '+esc(v)+'</span>').join('')+'</div></div>'+button('•••','more','plain');
+   const check=$('[data-act=done]',a),more=$('[data-act=more]',a);
+   more.setAttribute('aria-label','心愿详情');
+   check.setAttribute('aria-label',checked?'撤销我的确认':'确认完成');check.setAttribute('aria-pressed',checked);
+   check.onclick=()=>{
+    const act=async()=>{
+     if(check.disabled)return;check.disabled=true;check.classList.add('savingWish');
+     try{await send({op:'done',id:w.id,checked:!checked})}
+     finally{check.disabled=false;check.classList.remove('savingWish')}
+    };
+    checked?confirmAction('撤销完成确认？','心愿将回到未完成列表。',act):act()
+   };
+   a.onclick=e=>{
+    if(e.target.closest('.tick')||e.detail&&e.clientX>0&&e.clientX<=check.getBoundingClientRect().right+6)return;
+    wishDetail(w)
+   };
+   list.append(a)
+  }
+  if(!list.childElementCount)list.innerHTML='<p class="help">'+(wishQuery.trim()?'没有找到这条心愿':['许下第一个心愿吧','心愿都实现啦','等你们一起确认第一件心愿'][wishFilter])+'</p>'
+ }
+ draw()
+}
+function wishDetail(w){
+ const mine=w.owner===me(),locked=w.locks.length>0,myLock=w.locks.includes(me()),req=w.deleteRequest;
+ const base={id:w.id,version:w.version||0};
+ const d=sheet('心愿详情','<div class="wishInfo"><h3>'+esc(w.name)+'</h3>'+people.map(u=>'<div class="row">'+avatar(u)+'<b class="grow">'+u+(u===w.owner?' · 创建人':'')+'</b><small>'+(w.done.includes(u)?'已确认':'待确认')+(w.locks.includes(u)?' · 已锁定':'')+'</small></div>').join('')+(req?'<div class="wishRequest">'+(mine?'对方申请删除这条心愿'+button('保留','keep','plain'):'删除申请已发送，等待对方处理')+'</div>':'')+button(myLock?'解除我的锁':'锁定心愿','lock','full')+'<div class="grid2">'+button('修改','editWish')+button(mine?(req?'同意删除':'删除'):req?'已申请':'申请删除','del')+'</div><small role="status"></small></div>');
+ bind(d,'lock',()=>send({op:'locks',id:w.id,checked:!myLock},d));
+ bind(d,'keep',()=>send({...base,op:'declineDelete',requestAt:req.at},d));
+ function guarded(key,fn){
+  const el=$('[data-act='+key+']',d);
+  el.dataset.locked=String(locked);
+  el.onclick=()=>{
+   if(locked){$('.wishInfo [role=status]',d).textContent='心愿已锁定，请先解除所有锁，再修改或删除。';return}
+   fn()
+  }
+ }
+ guarded('editWish',()=>{
+  const editor=form('修改心愿','<textarea required maxlength="150" name="name" aria-label="心愿"></textarea>',async v=>{
+   if(!v.name.trim()||v.name.trim()===w.name)return;
+   await send({...base,op:'editWish',name:v.name.trim()},editor);
+   if(editor.dataset.saved)d.close()
+  });
+  const field=$('textarea',editor);field.value=w.name;
+  field.oninput=()=>$('.primary',editor).disabled=!field.value.trim()||field.value.trim()===w.name;
+  field.oninput();field.focus()
+ });
+ guarded('del',()=>{
+  if(!mine&&req)return;
+  const confirm=sheet(mine?'删除这条心愿？':'申请删除心愿',mine?'删除后无法恢复。':'对方同意后，这条心愿才会删除。','<button type="button" data-close>取消</button>'+button(mine?'确认删除':'发送申请','confirm','primary'));
+  bind(confirm,'confirm',async()=>{
+   await send({...base,op:mine?'delete':'requestDelete',requestAt:req?.at},confirm);
+   if(confirm.dataset.saved)d.close()
+  })
+ })
 }
 async function mapNotice(reason,message){
  const key='map-notice-'+reason;

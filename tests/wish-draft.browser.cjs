@@ -15,7 +15,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    if(file==='app.js')return route.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(src,'utf8')+`
     window.testing={editTripColors,showMap,editEvent,editStyle,openTarget,route(target){openTarget(target);return [page,mapMode,extra]},simulate(){
      window.calls=[];
-     duoRequest=async a=>{calls.push(a);return {kinds:[]}};
+     duoRequest=async a=>{calls.push(a);return {kinds:new Set()}};
+     window.seed=()=>{
+      const make=(id,day,done=[],locks=[])=>({id,owner:'CSX',name:id,createdAt:Date.UTC(2026,1,day),done,locks,completedAt:done.length===2?'2026-02-08T00:00:00Z':null});
+      pair.wishes=[make('完成',1,['ZYW','CSX']),make('看海',6),make('一起去看星星',2,['CSX'],['CSX'])];
+      render()
+     };
      window.showWishes=()=>{openTarget('wishes');render()};
      pair={visits:{110000:{ZYW:[],CSX:[]}},palette:{shared:paletteData()},places:[],avatars:{},moods:{},wishes:[]};
      cloud.state.session={user:{username:'ZYW',id:'test'}};watchedUser='test';
@@ -46,6 +51,39 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await d.waitFor({state:'hidden'});
   await launch.click();assert.equal(await input.inputValue(),'');
   assert.deepEqual(await p.evaluate(()=>calls.filter(a=>a.op==='wish').map(a=>a.name)),['See stars']);
+  await p.keyboard.press('Escape');
+  await p.evaluate(()=>seed());
+  const titles=p.locator('.task strong');
+  assert.deepEqual(await titles.allTextContents(),['一起去看星星','看海','完成']);
+  assert.match(await p.locator('.wishDates').last().innerText(),/7 天/);
+  await titles.first().click();
+  await p.locator('[data-act=editWish]').click();
+  assert.match(await p.locator('.wishInfo [role=status]').innerText(),/解除/);
+  await p.keyboard.press('Escape');
+  const q=p.locator('.wishSearch input');
+  await q.fill('看海');assert.equal(await titles.count(),1);
+  await titles.first().click();await p.locator('[data-act=editWish]').click();
+  await p.locator('dialog[open] textarea').fill('去海边');
+  await p.locator('dialog[open] .primary').click();
+  assert.equal(await p.evaluate(()=>calls.at(-1).op),'editWish');
+  await titles.first().click();await p.locator('[data-act=del]').click();
+  await p.locator('[data-act=confirm]').click();
+  assert.equal(await p.evaluate(()=>calls.at(-1).op),'requestDelete');
+  await q.fill('');
+  const swipe=async selector=>{
+   const box=await p.locator(selector).first().boundingBox();
+   const y=box.y+20;await p.mouse.move(210,y);await p.mouse.down();
+   await p.mouse.move(70,y,{steps:10});await p.mouse.up()
+  };
+  await swipe('.wishList');
+  assert.equal(await titles.count(),2);
+  await p.locator('[data-page=home]').click();
+  await swipe('#event-list');
+  assert.equal(await p.locator('[data-filter].selected').innerText(),'纪念日');
+  await p.locator('.eventSearch').click();
+  await p.locator('dialog[open] input').fill('XYZ_NOT_FOUND');
+  await p.locator('dialog[open] .primary').click();
+  assert.equal(await p.locator('#event-list .event').count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS wish draft, close, discard, send, narrow layout');
  }finally{await browser.close()}

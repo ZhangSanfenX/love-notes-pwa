@@ -436,13 +436,13 @@ html,body,#page-scroll,dialog,.modal-body{touch-action:pan-x pan-y}
 .mapSwitch{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;position:relative;isolation:isolate;padding:4px;margin:0 0 14px;border-radius:18px;background:color-mix(in srgb,var(--ink) 7%,var(--bg));touch-action:pan-y}
 .mapSwitch .mapThumb{position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);border-radius:15px;z-index:-1;background:var(--paper);box-shadow:0 2px 6px #21162b12,0 1px 2px #21162b12}
 #app .mapSwitch button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:0 4px;min-height:46px;border:0;background:transparent;color:var(--muted);font-size:15px;font-weight:550;letter-spacing:.03em;transition:transform .16s}
-#app .mapSwitch button[aria-pressed=true]{color:var(--rose);font-size:16px;font-weight:750}
+#app .mapSwitch button[aria-pressed=true]{color:var(--rose);font-size:15px;font-weight:700}
 .mapSwitch svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #app .mapSwitch button[aria-pressed=true] svg{stroke-width:2;fill:color-mix(in srgb,currentColor 10%,transparent)}
 html[data-theme=dark] .mapSwitch{background:#10111780}
 html[data-theme=dark] .mapSwitch .mapThumb{background:color-mix(in srgb,var(--accent) 19%,var(--paper));box-shadow:inset 0 0 0 1px #ffffff0d}
 #app>nav button{touch-action:manipulation;transition:transform .16s ease-out,background-color .2s}
-#app>nav button:active,#app .mapSwitch button:active{transform:scale(.935);background:var(--soft)}
+#app>nav button:active{transform:scale(.935);background:var(--soft)}
 @media(prefers-reduced-motion:reduce){#app>nav button,#app .mapSwitch button{transition:none;transform:none!important}}
 
 /* Shared close affordance: 44px hit area, compact circular surface. */
@@ -478,3 +478,38 @@ dialog .modal-head button[aria-label="关闭"]:active,#atlas .placePopup .leafle
 .wishEditor .modal-foot button{padding-inline:clamp(10px,3vw,16px);white-space:nowrap}
 .wishEditor [data-act=stashWish]{margin-right:auto;background:transparent}
 .wishEditor .modal-foot button:disabled{opacity:.46}
+
+.mapSwitch .mapThumb{transition:transform .24s cubic-bezier(.2,.75,.25,1)}
+#app .mapSwitch button:active{transform:none;opacity:.83}
+#app .mapSwitch button{transition:color .16s;letter-spacing:0}
+.eventTools{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#app .eventTools .duoLink{flex:1;min-width:0;margin:0;padding:9px 12px;font-size:14px}
+#app .eventSearch{flex:none;display:inline-flex;gap:5px;align-items:center;min-height:38px;padding:7px 13px;font-size:14px}
+#event-list,.wishBoard,#app .duoTabs{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#event-list{min-height:36vh}
+.wishHead{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin:0 0 4px}
+.wishHead progress{margin:8px 0 12px}
+.wishBoard{min-height:65vh}
+.wishSearch{display:flex;align-items:center;gap:9px;color:var(--muted);background:var(--soft);padding:0 13px;border-radius:15px;margin-bottom:12px}
+.wishSearch input[type=search]{flex:1;min-width:0;min-height:44px;margin:0;padding:0;background:transparent;border:none;font-size:16px;user-select:text;-webkit-user-select:text}
+.wishSearch:focus-within{box-shadow:0 0 0 1px var(--rose)}
+#app .wishTabs,#app .duoTabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
+#app .wishTabs button,#app .duoTabs button{flex:1;min-height:37px;padding:4px 0;font-size:14px;font-weight:600;border:0;border-radius:13px;color:var(--muted);background:transparent;transition:background .18s,color .18s}
+#app .wishTabs .chosen,#app .filters.duoTabs button.selected,html[data-theme=dark] #app .filters.duoTabs button.selected{color:var(--rose)!important;background:var(--paper)!important;box-shadow:0 2px 6px #21162b12}
+#app .duoTabs{margin-bottom:10px}
+#app .task{cursor:pointer;gap:5px;padding:12px 6px}
+#app .task .tick{width:44px;min-height:46px}
+.wishDates{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--muted);font-size:11px;line-height:1.5;margin-top:5px;font-variant-numeric:tabular-nums}
+.wishDates span{white-space:nowrap}
+.wishInfo{display:grid;gap:14px;overflow-wrap:anywhere}
+.wishInfo h3{white-space:pre-wrap;margin:0}
+.wishInfo [data-locked=true]{opacity:.48}
+.wishInfo [role=status]{color:var(--rose)}
+.wishInfo [role=status]:empty{display:none}
+.wishRequest{background:var(--soft);padding:9px 12px;border-radius:14px;font-size:14px;display:flex;align-items:center;justify-content:space-between}
+@media(prefers-reduced-motion:reduce){.mapSwitch .mapThumb{transition:none}}
+
+.wishTabs,.duoTabs{isolation:isolate}
+#app .sliding button{position:relative;transition:color .16s}
+#app .wishTabs.sliding .chosen,#app .filters.duoTabs.sliding button.selected,html[data-theme=dark] #app .filters.duoTabs.sliding button.selected{background:transparent!important;box-shadow:none}
+.tabSlide{position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--paper);border-radius:inherit;box-shadow:0 2px 6px #21162b12}
