@@ -1,4 +1,8 @@
-# ZYW♥CSX的恋爱手记 · PWA 2.0.3
+# ZYW♥CSX的恋爱手记 · PWA 2.0.4
+
+## 2.0.4
+
+启动动画轮换、表情预切图、地图脚本按需加载和 HSL 色环。更新表情图集后在 PWA 目录用 node tools/build-moods.cjs 生成显示资源。
 
 ## 2.0.3
 
