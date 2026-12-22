@@ -21,8 +21,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       pair.wishes=[make('完成',1,['ZYW','CSX']),make('看海',6),make('一起去看星星',2,['CSX'],['CSX'])];
       render()
      };
+     window.pastSample=()=>{const w=pair.wishes.at(-1);w.createdAt=946684800000;w.editedAt=946774800000;w.completedAt='2000-01-15T20:30:00Z';render()};
      window.sample=()=>{
-       const make=(name,owner,day,done=[],edit=false)=>({id:name,owner,name,done,locks:[],createdAt:new Date(2026,10,day,19,20).getTime(),editedAt:edit?new Date(2026,10,day+1,10,35).getTime():null,completedAt:done.length===2?new Date(2026,10,day+12,20,30).toISOString():null});
+       const make=(name,owner,day,done=[],edit=false)=>({id:name,owner,name,done,locks:[],createdAt:new Date(new Date().getFullYear(),10,day,19,20).getTime(),editedAt:edit?new Date(new Date().getFullYear(),10,day+1,10,35).getTime():null,completedAt:done.length===2?new Date(new Date().getFullYear(),10,day+12,20,30).toISOString():null});
        pair.wishes=[make('一起看一场海边的日出','ZYW',1),make('在初雪那天，拍一张合照','CSX',4,[],true),make('给彼此写一封手写信','CSX',8,['CSX']),make('牵手去看一场演唱会','ZYW',10,['ZYW','CSX'],true)];
        pair.moods[today()]={ZYW:{mood:0,tiger:true,text:'开心'},CSX:{mood:4,tiger:false,text:'今天也在认真地想你'}};
        cloud.status='已同步';render()
@@ -47,6 +48,21 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   for(let i=0;i<4;i++)await shot('wish-state-'+i,cards.nth(i));
   assert.doesNotMatch(await cards.first().innerText(),/最后修改/);
   assert.match(await cards.nth(1).innerText(),/最后修改：/);
+  for(const width of [320,360,390,430,680]){
+   await p.setViewportSize({width,height:940});
+   const lines=await p.locator('.wishDates').evaluateAll(rows=>rows.map(row=>Math.round(row.offsetHeight/parseFloat(getComputedStyle(row).lineHeight))));
+   assert.ok(lines.every(n=>n<=(width>=390?1:2)),JSON.stringify({width,lines}));
+   if(width===320)await shot('wish-narrow',cards.last())
+  }
+  await p.setViewportSize({width:390,height:940});
+  await p.evaluate(()=>pastSample());
+  await p.setViewportSize({width:320,height:940});
+  assert.ok(await cards.last().locator('.wishDates').evaluate(row=>row.offsetHeight<=2*parseFloat(getComputedStyle(row).lineHeight)+3&&row.scrollWidth<=row.clientWidth));
+  await p.evaluate(()=>sample());
+  await p.setViewportSize({width:390,height:940});
+  await cards.last().locator('strong').click();
+  assert.match(await p.locator('.wishHistory').innerText(),/20:30/);
+  await p.keyboard.press('Escape');
   const touch=await p.context().newCDPSession(p);
   async function swipe(selector,right=false){
    const el=p.locator(selector).first();await el.scrollIntoViewIfNeeded();

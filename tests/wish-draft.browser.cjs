@@ -55,7 +55,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.evaluate(()=>seed());
   const titles=p.locator('.task strong');
   assert.deepEqual(await titles.allTextContents(),['一起去看星星','看海','完成']);
-  assert.match(await p.locator('.wishDates').last().innerText(),/7 天/);
+  assert.match(await p.locator('.taskMeta').last().innerText(),/7 天/);
   await titles.first().click();
   await p.locator('[data-act=editWish]').click();
   assert.match(await p.locator('.wishInfo [role=status]').innerText(),/解除/);
