@@ -497,8 +497,20 @@ let labels=L.layerGroup().addTo(map);function refresh(){labels.clearLayers();let
 function findCity(){let d=sheet('查找城市','<input placeholder="输入城市名"><div id=hits></div>');let input=$('input',d);$('form',d).onsubmit=e=>e.preventDefault();input.oninput=()=>{$('#hits',d).innerHTML=cities.map((n,i)=>n.includes(input.value.trim())?button(esc(n),'city'+i,'duoLink'):'').join('');$('#hits',d).querySelectorAll('button').forEach(x=>x.onclick=()=>{d.close();focusCity(+x.dataset.act.slice(4))})};input.oninput()}
 function focusCity(i){scrollPage(0);atlas.fitBounds(cityAreas[i].getBounds(),{padding:[24,24],maxZoom:9});city(i)}
 function city(i){
- const code=features[i].properties.adcode;
- let d=form(cities[i],people.map((u,j)=>'<div class="row moodDetail">'+avatar(u)+u+' '+(visits[i][j]?.join('、')||(visits[i][j]?'去过':'未打卡'))+'</div>').join('')+field('到访日期 · 可留空或多次添加','<input type=date name=date>')+(visits[i][people.indexOf(me())]?button('撤销我的打卡','undo','plain'):''),(v,d)=>send({op:'visit',code,date:v.date},d),'我去过');bind(d,'undo',()=>{if(confirm('清除自己在这座城市的全部到访日期？'))send({op:'visit',code,remove:true},d)})
+ if(!me())return openLogin();
+ const code=String(features[i].properties.adcode),mine=visits[i][people.indexOf(me())];
+ let date='';
+ const d=form(cities[i],people.map((u,j)=>'<div class="row moodDetail">'+avatar(u)+u+' '+(visits[i][j]?.join('、')||(visits[i][j]?'去过':'未打卡'))+'</div>').join('')+
+  button('＋ 添加到访日期（选填）','visitDate','full')+
+  (mine?button('撤销我的打卡','undo','plain'):''),
+  (_,dialog)=>send({op:'visit',code,...(date?{date}:{})},dialog),'我去过');
+ bind(d,'visitDate',()=>chooseDate(sheet,{value:date,clear:true,onPick:value=>{
+  date=value||'';
+  $('[data-act=visitDate]',d).textContent=date?'到访日期 · '+date:'＋ 添加到访日期（选填）';
+  $('.modal-foot .primary',d).textContent=date&&mine?'添加日期':'我去过';
+ }}));
+ bind(d,'undo',()=>{if(confirm('撤销自己在这座城市的打卡及全部到访日期？'))send({op:'visit',code,remove:true},d)})
+
 }
 function footContent(p,i,detail=false){
  const text=p.text==='未写评价'?'':p.text;
