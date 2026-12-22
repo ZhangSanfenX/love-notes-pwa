@@ -266,14 +266,31 @@ async function boot(){
   }catch(e){showStartupProblem(e);}
 }
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();installPrompt=ev;});
+const doubleTapWindow=340;
 let dockTap=null,dockTimer;
 mapGestures($('#app'));
 const quietMotion=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 function resetDock(){clearTimeout(dockTimer);dockTap=null}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-page]'))resetDock()},true);
+// Reserve a possible double tap on contact, before the click on finger release.
+document.addEventListener('pointerdown',e=>{
+ const key=e.target.closest('[data-page]')?.dataset.page;
+ if(!key||!e.isPrimary||e.button!==0||key!==dockTap?.key||performance.now()-dockTap.at>=doubleTapWindow){
+  resetDock();return
+ }
+ clearTimeout(dockTimer);
+ dockTap.second=e.pointerId
+},true);
+document.addEventListener('pointercancel',e=>{if(dockTap?.second===e.pointerId)resetDock()},true);
+document.addEventListener('pointerup',e=>{
+ if(dockTap?.second!==e.pointerId)return;
+ const held=dockTap;
+ // A release outside the button can end without a click.
+ dockTimer=setTimeout(()=>{if(dockTap===held)resetDock()},450)
+},true);
+window.addEventListener('blur',resetDock);
 function tapDock(key){
  const now=performance.now(),same=page===key;
- const twice=same&&dockTap?.key===key&&now-dockTap.at<335;
+ const twice=same&&dockTap?.key===key&&(dockTap.second!=null||now-dockTap.at<doubleTapWindow);
  resetDock();
  if(twice){
   if(key==='notes')collapseNotes();
@@ -289,7 +306,7 @@ function tapDock(key){
    const from=mapMode;
    dockTimer=setTimeout(()=>{
     if(page==='map'&&from===mapMode&&!$('dialog[open]'))switchMap(1-from)
-   },340)
+   },doubleTapWindow)
   }
  }
  const icon=$('nav [data-page="'+key+'"] svg');
@@ -299,7 +316,7 @@ function tapDock(key){
  }
  armLiveSync(!same,true)
 }
-document.addEventListener('visibilitychange',()=>{repairViewport();if(document.visibilityState==='visible'){cloud?.renewPush();if(cloudDirty&&!document.querySelector('dialog[open]')){cloudDirty=false;refreshNotes();}armLiveSync(true,true);}else{touchReading=false;clearTimeout(liveTimer);}});
+document.addEventListener('visibilitychange',()=>{repairViewport();if(document.visibilityState==='visible'){cloud?.renewPush();if(cloudDirty&&!document.querySelector('dialog[open]')){cloudDirty=false;refreshNotes();}armLiveSync(true,true);}else{resetDock();touchReading=false;clearTimeout(liveTimer);}});
 document.addEventListener('focusout',()=>{if(cloudDirty){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);}});
 document.addEventListener('close',()=>{repairViewport();if(cloudDirty)setTimeout(()=>{if(!document.querySelector('dialog[open]')){cloudDirty=false;refreshNotes();}},100);},true);
 let shownDay=today();setInterval(()=>{if(state&&document.visibilityState==='visible'&&shownDay!==today()&&!document.querySelector('dialog[open]')){shownDay=today();if(page==='notes')refreshNotes();else{const saved=captureReading();render();restoreReading(saved);}}},30000);

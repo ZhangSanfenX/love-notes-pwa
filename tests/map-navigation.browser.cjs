@@ -49,6 +49,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await nav.dblclick();await p.waitForTimeout(650);
   await selected(1);
   assert.equal(await p.locator('#page-scroll').evaluate(e=>e.scrollTop),0);
+  // The second press starts inside the window, but ends after the single tap deadline.
+  await nav.click();await p.waitForTimeout(230);await p.mouse.down();await p.waitForTimeout(230);
+  assert.equal(await p.locator('[data-act=map1]').getAttribute('aria-pressed'),'true');
+  await p.mouse.up();await p.waitForTimeout(400);
+  assert.equal(await p.locator('[data-act=map1]').getAttribute('aria-pressed'),'true');
   for(const key of ['home','together','notes']){
    const tab=p.locator('[data-page='+key+']');await tab.click();
    await p.evaluate(()=>{document.querySelector('#main').style.minHeight='2000px';document.querySelector('#page-scroll').scrollTop=260});
