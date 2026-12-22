@@ -67,8 +67,8 @@ function render(){
 let eventQuery='';
 function renderHome(step=0){
   if(typeof step!=='number')step=0;
-  const main=$('#main'),e=featured();const upcoming=reminders(state).slice(0,1);
-  fab('记录',()=>editEvent());main.innerHTML=`<button class="duoLink" data-act="cards">纪念卡与小组件 ${ic('right')}</button><div class="filters">${['全部','纪念日','生日','倒数日','大事记',...(state.customTags||[])].map(f=>`<button data-filter="${esc(f)}" class="${filter===f?'selected':''}">${esc(f)}</button>`).join('')}</div><p class="help">长按卡片可拖动排序</p><div id="event-list"></div><p class="footer-quote">“平凡的一天，因为有你，变得特别。”</p>`;
+  const main=$('#main'),e=featured(),prevTab=tabPosition($('.eventTabs',main));
+  fab('记录',()=>editEvent());main.innerHTML=`<button class="duoLink" data-act="cards">纪念卡与小组件 ${ic('right')}</button><div class="filters eventTabs">${['全部','纪念日','生日','倒数日','大事记',...(state.customTags||[])].map(f=>`<button data-filter="${esc(f)}" class="${filter===f?'selected':''}">${esc(f)}</button>`).join('')}</div><p class="help">长按卡片可拖动排序</p><div id="event-list"></div><p class="footer-quote">“平凡的一天，因为有你，变得特别。”</p>`;
   const bar=$('.filters',main),tabs=[...bar.children];
   const search=document.createElement('button');search.className='eventSearch';search.type='button';
   search.innerHTML=searchGlyph+(eventQuery?'已筛选':'搜索');search.onclick=()=>{
@@ -86,7 +86,8 @@ function renderHome(step=0){
   if(index>=0)bar.scrollLeft=Math.max(0,tabs[index].offsetLeft-bar.clientWidth/2+tabs[index].offsetWidth/2);
   swipeSection(list,delta=>tabs[index+delta]?.click());
   slideIn(list,step);
-  if(step&&!quietMotion())tabs[index]?.animate([{opacity:.65,transform:'scale(.95)'},{opacity:1,transform:'none'}],{duration:190});
+  markTab(bar,prevTab);
+  if(tabs.length===5)swipeSection(bar,delta=>tabs[index+delta]?.click());
   bind(main,'cards',()=>{page='cards';render()});bind(main,'new-event',()=>editEvent());bind(main,'hero-style',()=>e?editStyle(e):editEvent());bind(main,'hero',()=>e?eventDetail(e):editEvent());main.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{if(filter===b.dataset.filter)return;filter=b.dataset.filter;renderHome(tabs.indexOf(b)-index);scrollPage(0);});main.querySelectorAll('.event').forEach(b=>b.onclick=()=>eventDetail(state.events.find(x=>x.id===b.dataset.id)));installEventDrag($('#event-list'),()=>state.events,events=>act(s=>s.events=events,()=>{const y=readingRoot().scrollTop;renderHome();scrollPage(y);toast('顺序已保存')}),toast);
 }
 function renderDuration(node,control,e,mode){
@@ -467,14 +468,14 @@ function dashboard(){
   if(me())mainEl().querySelector('[data-day="'+value+'"]')?.click()
  }}));
  for(let [a,n] of [['prev',-1],['next',1]])bind(mainEl(),a,()=>{month=new Date(year,m+n,1);dashboard()});
- mainEl().querySelectorAll('[data-day],[data-person]').forEach(b=>b.onclick=()=>{if(!me())return openLogin();let date=b.dataset.day||day;if(b.dataset.person===me())return editMood(date);let d=sheet(date,people.map(u=>{let x=moods[date]?.[u];return '<div class="row moodDetail">'+avatar(u)+'<b>'+u+'</b><div class=grow>'+esc(x?MOODS[x.mood]:'未记录')+'<br>'+esc(x?.text)+'</div>'+emoji(x,53)+'</div>'}).join('')+(date<=day&&Date.parse(day)-Date.parse(date)<=259200000?button('记录我的心情','edit','full'):''));bind(d,'edit',()=>{d.close();editMood(date)})})
+ mainEl().querySelectorAll('[data-day],[data-person]').forEach(b=>b.onclick=()=>{if(!me())return openLogin();let date=b.dataset.day||day;if(b.dataset.person===me())return editMood(date);let d=sheet(date,people.map(u=>{let x=moods[date]?.[u];return '<div class="row moodDetail dayMood">'+avatar(u)+'<b>'+u+'</b><div class=grow>'+esc(x?MOODS[x.mood]:'未记录')+'</div>'+emoji(x,53)+(x?.text&&x.text!==MOODS[x.mood]?'<small>'+esc(x.text)+'</small>':'')+'</div>'}).join('')+(date<=day&&Date.parse(day)-Date.parse(date)<=259200000?button('记录我的心情','edit','full'):''));bind(d,'edit',()=>{d.close();editMood(date)})})
 }
 function editMood(date){
  if(date>today()||Date.parse(today())-Date.parse(date)>259200000)return toast('仅可记录今天和前三天的心情');
  let x=pair?.moods[date]?.[me()]||{mood:0,tiger:me()==='ZYW',text:''},mood=x.mood,tiger=x.tiger;
- let d=form('我的心情 · '+date,button('','pick','full')+'<div class=quick>'+[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>button('<img src="'+pet(me()==='ZYW',i)+'">'+MOODS[i],'quick'+i,'plain')).join('')+'</div>'+field('今天想说 · 最多 7 个字','<input name=text value="'+esc(x.text)+'" placeholder="比如，想抱抱你">')+'<small id=len></small>',(v,d)=>send({op:'mood',date,mood,tiger,text:v.text.trim()||MOODS[mood]},d));
+ let d=form('我的心情 · '+date,button('','pick','full')+'<div class=quick>'+[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>button('<img src="'+pet(me()==='ZYW',i)+'">'+MOODS[i],'quick'+i,'plain')).join('')+'</div>'+field('今天想说 · 最多 15 个字','<input name=text value="'+esc(x.text)+'" placeholder="比如，想抱抱你">')+'<small id=len></small>',(v,d)=>send({op:'mood',date,mood,tiger,text:v.text.trim()||MOODS[mood]},d));
  const draw=()=>{$('[data-act=pick]',d).innerHTML='<img width=70 src="'+pet(tiger,mood)+'">'+MOODS[mood]+'  ▾'};draw();for(let i=0;i<15;i++)bind(d,'quick'+i,()=>{mood=i;tiger=me()==='ZYW';draw()});bind(d,'pick',()=>chooseMood(tiger,mood,(t,m)=>{tiger=t;mood=m;draw()}));
- const input=$('input',d);input.oninput=()=>{if(!input.matches(':focus')||!input.composing)input.value=Array.from(input.value).slice(0,7).join('');$('#len',d).textContent=Array.from(input.value).length+' / 7'};input.oncompositionstart=()=>input.composing=true;input.oncompositionend=()=>{input.composing=false;input.oninput()};input.oninput()
+ const input=$('input',d);input.oninput=()=>{if(!input.matches(':focus')||!input.composing)input.value=Array.from(input.value).slice(0,15).join('');$('#len',d).textContent=Array.from(input.value).length+' / 15'};input.oncompositionstart=()=>input.composing=true;input.oncompositionend=()=>{input.composing=false;input.oninput()};input.oninput()
 }
 const mapSwatches=[['冰川蓝','#5589b9'],['暖蜂蜜','#e5b54e'],['玫瑰粉','#db7892'],['靛青','#596ab2'],['雾紫','#9584cb'],['杏橙','#db8853'],['孔雀青','#30889a']];
 const mapNames=['ZYW','CSX','都去过','一起去过'];
@@ -590,7 +591,7 @@ function preferences(){
  }
 }
 function renderNotes(){
- let m=mainEl();if(!me())extra='';
+ let m=mainEl();const lastTab=tabPosition($('.duoTabs',m));if(!me())extra='';
  if(!extra){journalBase();let head=$('.journal-heading',m),bar=$('.journal-sticky',m);if(head&&bar)bar.prepend(head);if(!me()){$('.cloud-account',m)?.remove();return}$('.cloud-account',m)?.remove()}
  else{m.onclick=null;installCompose(null);m.innerHTML=''}
  let scope=extra||cloudUi.scope();
@@ -603,11 +604,19 @@ function renderNotes(){
   if(!extra)cloudUi.setScope(k);
   scrollPage(0);renderNotes();
   const step=sections.indexOf(k)-sections.indexOf(scope);
-  slideTab($('.duoTabs',m),step);
+
   slideIn($('.duoTabs',m)?.nextElementSibling,step)
  }
  for(const k of sections)bind(nav,k,()=>switchNotes(k));
- swipeSection(nav,step=>switchNotes(sections[sections.indexOf(scope)+step]));
+ markTab(nav,lastTab);
+ m.classList.add('notesSwipe');
+ swipeSection(m,(step,target)=>{
+  if(scope==='wishes'&&target.closest('.wishBoard')){
+   const next=wishFilter+step;
+   if(next>=0){if(next<3)$('[data-act=wf'+next+']',m).click();return}
+  }
+  switchNotes(sections[sections.indexOf(scope)+step])
+ });
  if(extra==='album'){
  const rows=[];
  function collect(item,shared){
@@ -823,27 +832,44 @@ function switchMap(next,direction=mapMode-next){
  slideIn($('.mapBody',m),-direction);
  return ready
 }
-function slideTab(bar,step){
- if(!bar||quietMotion()||!step)return;
- bar.querySelector('.tabSlide')?.remove();
- const selected=bar.querySelector('.chosen,.selected');
- if(!selected)return;
- const plate=document.createElement('i');
- plate.className='tabSlide';
- selected.append(plate);
- const fx=plate.animate([{transform:'translateX('+(-step*(selected.offsetWidth+4))+'px)'},{transform:'none'}],{duration:230,easing:'cubic-bezier(.2,.8,.25,1)'});
- bar.classList.add('sliding');
- fx.onfinish=()=>{plate.remove();if(!bar.querySelector('.tabSlide'))bar.classList.remove('sliding')}
+function tabPosition(bar){
+ const plate=bar?.querySelector('.tabPlate');
+ if(!plate)return;
+ const r=plate.getBoundingClientRect();
+ return {left:r.left,width:r.width}
+}
+function markTab(bar,previous){
+ const active=bar.querySelector('.selected,.chosen');
+ if(!active)return;
+ bar.classList.add('segments');
+ let plate=bar.querySelector('.tabPlate');
+ if(!plate){
+  plate=document.createElement('i');plate.className='tabPlate';plate.setAttribute('aria-hidden','true');bar.append(plate)
+ }
+ for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===active));
+ const r=active.getBoundingClientRect();
+ plate.style.left=active.offsetLeft+'px';plate.style.width=r.width+'px';
+ if(previous)plate.getAnimations().forEach(a=>a.cancel());
+ if(previous&&r.width&&!quietMotion()&&Math.abs(previous.left-r.left)>1){
+  plate.animate([{transform:'translateX('+(previous.left-r.left)+'px) scaleX('+previous.width/r.width+')'},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.75,.25,1)'})
+ }
+ if(!bar.resizeTabs){
+  const observer=new ResizeObserver(()=>{if(bar.isConnected)markTab(bar)});
+  observer.observe(bar);bar.resizeTabs=observer
+ }
 }
 function slideIn(el,step){
  if(!el||!step||quietMotion())return;
  el.animate([{transform:'translateX('+Math.sign(step)*24+'px)',opacity:.83},{transform:'none',opacity:1}],{duration:245,easing:'cubic-bezier(.2,.75,.25,1)'})
 }
 function swipeSection(el,move){
+ el.onSectionMove=move;
+ if(el.swipeInstalled)return;
+ el.swipeInstalled=true;
  let start,block=false;
  el.addEventListener('pointerdown',e=>{
   block=false;
-  start=e.isPrimary&&e.button===0&&!e.target.closest('input,textarea,.filters:not(.duoTabs),.tick,[data-act=more]')?{id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),target:e.target}:null
+  start=e.isPrimary&&e.button===0&&!e.target.closest('input,textarea,.filters:not(.duoTabs):not(.eventTabs),.tick,[data-act=more]')?{id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),target:e.target}:null
  });
  el.addEventListener('pointercancel',()=>start=null);
  el.addEventListener('pointermove',e=>{
@@ -858,7 +884,7 @@ function swipeSection(el,move){
   if(!from?.horizontal||from.id!==e.pointerId||el.querySelector('.sorting'))return;
   block=true;
   const dx=from.x-e.clientX;
-  if(Math.abs(dx)>(performance.now()-from.time<290?38:68))move(Math.sign(dx),from.target)
+  if(Math.abs(dx)>(performance.now()-from.time<290?38:68))el.onSectionMove(Math.sign(dx),from.target)
  });
  el.addEventListener('click',e=>{if(block&&e.detail){e.preventDefault();e.stopImmediatePropagation()}},true)
 }
@@ -1336,7 +1362,8 @@ function wishOrder(a,b){
 }
 const wishTime=t=>t?new Date(t).toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).replaceAll('/','-'):'未记录';
 function wishDates(w){
- const times=[['创建',wishTime(w.createdAt)],['最后修改',w.editedAt?wishTime(w.editedAt):'暂无']];
+ const times=[['创建',wishTime(w.createdAt)]];
+ if(w.editedAt)times.push(['最后修改',wishTime(w.editedAt)]);
  if(w.done.length===2){
   const days=w.createdAt&&w.completedAt?Math.max(0,Math.floor((Date.parse(w.completedAt)-w.createdAt)/86400000)):null;
   times.push(['完成',wishTime(w.completedAt)],['历时',days===null?'未记录':days?days+' 天':'不足 1 天'])
@@ -1348,10 +1375,12 @@ function drawWishes(m){
  m.insertAdjacentHTML('beforeend','<section class="wishBoard"><div class="wishHead"><div class="row between"><h2>一起实现</h2><small>已完成 '+finished.length+' / '+all.length+'</small></div><progress max="'+(all.length||1)+'" value="'+finished.length+'"></progress><label class="wishSearch">'+searchGlyph+'<input type="search" placeholder="搜索心愿、创建人或日期" aria-label="搜索心愿"></label><div class="wishTabs">'+['全部','未完成','已完成'].map((name,i)=>button(name,'wf'+i)).join('')+'</div></div><div class="wishList"></div></section>');
  const head=$('.wishHead',m),input=$('input',head),list=$('.wishList',m),tabs=[...head.querySelectorAll('button')];
  input.value=wishQuery;input.oninput=()=>{wishQuery=input.value;draw()};
- tabs.forEach((t,i)=>t.onclick=()=>{const step=i-wishFilter;wishFilter=i;draw();slideTab(t.closest('.wishTabs'),step);slideIn(list,step)});
- swipeSection($('.wishBoard',m),delta=>tabs[wishFilter+delta]?.click());
+ tabs.forEach((t,i)=>t.onclick=()=>{const step=i-wishFilter;wishFilter=i;draw();slideIn(list,step)});
+
  function draw(){
+  const bar=$('.wishTabs',head),prev=tabs[wishFilter].classList.contains('chosen')?null:tabPosition(bar);
   tabs.forEach((t,i)=>{t.classList.toggle('chosen',i===wishFilter);t.setAttribute('aria-pressed',String(i===wishFilter))});
+  markTab(bar,prev)
   list.replaceChildren();
   for(const w of all){
    const complete=w.done.length===2,checked=w.done.includes(me());
@@ -1361,7 +1390,7 @@ function drawWishes(m){
    const a=document.createElement('article');
    const desc=w.deleteRequest?(w.owner===me()?'待处理删除申请':'已申请删除'):complete?'已实现':checked?'等对方确认':w.done.length?'等你确认':'待两人确认';
    a.className='panel task'+(complete?' achieved':'');
-   a.innerHTML=button(checked?'✓':'','done','tick'+(checked?' ticked':''))+'<div class="grow"><strong>'+esc(w.name)+'</strong><div class="taskMeta">'+avatar(w.owner)+esc(w.owner)+'<span>·</span>'+desc+(w.locks.length?ic('lock'):'')+'</div><div class="wishDates">'+dates.map(([k,v])=>'<span>'+k+' '+esc(v)+'</span>').join('')+'</div></div>'+button('•••','more','plain');
+   a.innerHTML=button(checked?'✓':'','done','tick'+(checked?' ticked':''))+'<div class="grow"><strong>'+esc(w.name)+'</strong><div class="taskMeta">'+avatar(w.owner)+esc(w.owner)+'<span>·</span>'+desc+(w.locks.length?ic('lock'):'')+'</div><div class="wishDates">'+dates.map(([k,v])=>'<span>'+k+'：'+esc(v)+'</span>').join('')+'</div></div>'+button('•••','more','plain');
    const check=$('[data-act=done]',a),more=$('[data-act=more]',a);
    more.setAttribute('aria-label','心愿详情');
    check.setAttribute('aria-label',checked?'撤销我的确认':'确认完成');check.setAttribute('aria-pressed',checked);
