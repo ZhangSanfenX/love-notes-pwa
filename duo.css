@@ -502,7 +502,7 @@ dialog .modal-head button[aria-label="关闭"]:active,#atlas .placePopup .leafle
 .wishDates{display:flex;flex-wrap:wrap;gap:2px 9px;color:var(--muted);font-size:11px;line-height:1.5;margin-top:5px;font-variant-numeric:tabular-nums}
 .wishDates span{white-space:nowrap}
 .wishInfo{display:grid;gap:14px;overflow-wrap:anywhere}
-.wishInfo h3{white-space:pre-wrap;margin:0}
+.wishInfo h3{white-space:pre-wrap;margin:0;outline:none}
 .wishInfo [data-locked=true]{opacity:.48}
 .wishInfo [role=status]{color:var(--rose)}
 .wishInfo [role=status]:empty{display:none}
@@ -530,15 +530,6 @@ dialog .modal-head button[aria-label="关闭"]:active,#atlas .placePopup .leafle
 #app #main .eventTabs:not(:has(button:nth-child(6))) button{flex:1 1 0;padding:0}
 #app #main .eventTabs:has(button:nth-child(6)){touch-action:pan-x pan-y}
 @media(max-width:360px){#app #main .segments button{font-size:13px;padding:0 3px}}
-.task .grow{container-type:inline-size}
 .wishHistory{display:grid;grid-template-columns:max-content 1fr;gap:5px 8px;margin:0;padding:12px 14px;background:var(--soft);border-radius:14px;font-size:13px;font-variant-numeric:tabular-nums}
 .wishHistory dt{color:var(--muted)}
 .wishHistory dd{margin:0}
-@container (max-width: 285px){
- .wishDates:has(.longDate):has(span:nth-child(3)){display:grid;grid-template-columns:max-content 1fr;column-gap:6px}
- .wishDates:has(.longDate):has(span:nth-child(3)) span:nth-child(2){grid-row:2;grid-column:1/-1}
-}
-@container (max-width: 225px){
- .wishDates:not(:has(.longDate)):has(span:nth-child(3)){display:grid;grid-template-columns:max-content 1fr;column-gap:6px}
- .wishDates:not(:has(.longDate)) span:nth-child(3){grid-column:1/-1}
-}

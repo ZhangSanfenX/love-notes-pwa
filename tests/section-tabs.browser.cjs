@@ -47,7 +47,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const cards=p.locator('.task');
   for(let i=0;i<4;i++)await shot('wish-state-'+i,cards.nth(i));
   assert.doesNotMatch(await cards.first().innerText(),/最后修改/);
-  assert.match(await cards.nth(1).innerText(),/最后修改：/);
+  assert.doesNotMatch(await p.locator('.wishList').innerText(),/最后修改|[0-9]:[0-9]/);
+  assert.match(await cards.nth(1).innerText(),/创建：\d{4}-11-04/);
+  assert.match(await cards.last().innerText(),/完成：\d{4}-11-22/);
   for(const width of [320,360,390,430,680]){
    await p.setViewportSize({width,height:940});
    const lines=await p.locator('.wishDates').evaluateAll(rows=>rows.map(row=>Math.round(row.offsetHeight/parseFloat(getComputedStyle(row).lineHeight))));
@@ -61,7 +63,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.evaluate(()=>sample());
   await p.setViewportSize({width:390,height:940});
   await cards.last().locator('strong').click();
-  assert.match(await p.locator('.wishHistory').innerText(),/20:30/);
+  const history=await p.locator('.wishHistory').innerText();
+  assert.match(history,/最后修改：[\s\S]*11-11 10:35/);
+  assert.match(history,/11-22 20:30/);
+  await shot('wish-detail',p.locator('dialog[open]'));
   await p.keyboard.press('Escape');
   const touch=await p.context().newCDPSession(p);
   async function swipe(selector,right=false){

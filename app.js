@@ -1371,12 +1371,8 @@ function wishDates(w){
  return times
 }
 function compactWishDates(dates){
- const year=String(new Date().getFullYear());
- return dates.filter(([k])=>k!=='历时').map(([k,v])=>{
-  const day=v.split(' ')[0];
-  const short=day.startsWith(year+'-')?day.slice(5):day.replace(/^\d{2}(?=\d{2}-)/,'');
-  return '<span class="'+(short.length>5?'longDate':'')+'" title="'+esc(v)+'">'+k+'：'+esc(short.replaceAll('-','/'))+'</span>'
- }).join('')
+ return dates.filter(([k])=>k==='创建'||k==='完成')
+  .map(([k,v])=>'<span>'+k+'：'+esc(v.split(' ')[0])+'</span>').join('')
 }
 function drawWishes(m){
  const all=[...(pair?.wishes||[])].sort(wishOrder),finished=all.filter(w=>w.done.length===2);
@@ -1424,6 +1420,8 @@ function wishDetail(w){
  const mine=w.owner===me(),locked=w.locks.length>0,myLock=w.locks.includes(me()),req=w.deleteRequest;
  const base={id:w.id,version:w.version||0};
  const d=sheet('心愿详情','<div class="wishInfo"><h3>'+esc(w.name)+'</h3><dl class="wishHistory">'+wishDates(w).map(([k,v])=>'<dt>'+k+'：</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'+people.map(u=>'<div class="row">'+avatar(u)+'<b class="grow">'+u+(u===w.owner?' · 创建人':'')+'</b><small>'+(w.done.includes(u)?'已确认':'待确认')+(w.locks.includes(u)?' · 已锁定':'')+'</small></div>').join('')+(req?'<div class="wishRequest">'+(mine?'对方申请删除这条心愿'+button('保留','keep','plain'):'删除申请已发送，等待对方处理')+'</div>':'')+button(myLock?'解除我的锁':'锁定心愿','lock','full')+'<div class="grid2">'+button('修改','editWish')+button(mine?(req?'同意删除':'删除'):req?'已申请':'申请删除','del')+'</div><small role="status"></small></div>');
+ const heading=$('.wishInfo h3',d);
+ heading.tabIndex=-1;heading.focus({preventScroll:true});
  bind(d,'lock',()=>send({op:'locks',id:w.id,checked:!myLock},d));
  bind(d,'keep',()=>send({...base,op:'declineDelete',requestAt:req.at},d));
  function guarded(key,fn){
