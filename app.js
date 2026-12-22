@@ -145,7 +145,7 @@ const localExpansion=new Map();
 function scrollPage(y){const root=readingRoot();if(root)root.scrollTop=y;}
 function refreshNotes(preserve=true){if(page!=='notes')return;const saved=preserve?captureReading():null;if(saved?.y>0&&saved.expanded&&saved.key){if(saved.key.startsWith('local:'))localExpansion.set(saved.key.slice(6),true);else cloudUi?.preserveOpen(saved.key);}renderNotes();restoreReading(saved);if(!preserve)scrollPage(0);$('#main')?.setAttribute('aria-busy','false');}
 function flushCloudView(){if(page!=='notes'||!cloudDirty)return;if(touchReading||performance.now()-lastReadingScroll<250){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);return;}if(!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea')){cloudDirty=false;refreshNotes();}}
-function updateCloudView(kind='data'){if(kind==='status'&&!cloud?.busy)queueMicrotask(checkConflicts);cloudUi?.updateStatus();if(watchedUser!==cloud?.session?.user.id){footDrafts.clear();if(!me())for(let u of people){caches.delete('duo-photos-'+u);idbPair(u,null)}watchedUser=cloud?.session?.user.id;pair=null;pairCheck=0;mediaMemory.clear();extra="";if(me())pullPair(true);else if(page==='settings')setTimeout(render,0);armLiveSync(true,true);}if(kind==='status')return;cloudDirty=true;if(page==='notes')$('#main')?.setAttribute('aria-busy','true');clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,90);}
+function updateCloudView(kind='data'){if(kind==='status'&&!cloud?.busy)queueMicrotask(checkConflicts);cloudUi?.updateStatus();if(watchedUser!==cloud?.session?.user.id){wishDraft='';document.querySelector('dialog.wishEditor[open]')?.close();footDrafts.clear();if(!me())for(let u of people){caches.delete('duo-photos-'+u);idbPair(u,null)}watchedUser=cloud?.session?.user.id;pair=null;pairCheck=0;mediaMemory.clear();extra="";if(me())pullPair(true);else if(page==='settings')setTimeout(render,0);armLiveSync(true,true);}if(kind==='status')return;cloudDirty=true;if(page==='notes')$('#main')?.setAttribute('aria-busy','true');clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,90);}
 function armLiveSync(immediate=false,force=false){clearTimeout(liveTimer);if(storage?.needsReview||document.visibilityState!=='visible'||!navigator.onLine||!cloud?.session)return;liveTimer=setTimeout(async()=>{await cloud.probe(force);armLiveSync();},immediate?Math.max(0,5000-(Date.now()-cloud.lastProbe)):syncDelay(page==='notes',cloud.probeFailures));}
 function collapseNotes(){if(extra)return;suppressSearchReveal();localExpansion.clear();cloudUi?.resetExpansion();act(s=>s.journalCollapsed=true,()=>renderNotes());}
 function journalBase(){if(cloudUi?.active()){cloudUi.render($('#main'));return;}const main=$('#main');main.innerHTML=`<div class="journal-heading section"><h2>小小的爱只为你</h2>${button('全部收起 ⌃','collapse-all','fold-all')}</div><div class="journal-sticky">${searchControls(esc)}</div><div id="notes-list" style="margin-top:20px"></div>`;const draw=()=>{const notes=state.notes.filter(n=>matchesJournal(n,journalFilter)).slice().sort((a,b)=>Date.parse(b.modifiedAt||b.date.replace(' ','T'))-Date.parse(a.modifiedAt||a.date.replace(' ','T')));$('#notes-list').innerHTML=notes.length?notes.map((n,index)=>{const open=localExpansion.has(n.id)?localExpansion.get(n.id):searchReveal()||index===0&&!state.journalCollapsed;return open?`<article class="panel" data-note-anchor="local:${esc(n.id)}"><div class="row note-head"><img class="pet ${keywordHit(MOODS[n.mood])?'mood-hit':''}" src="${pet(n.tiger!==false,n.mood)}" alt="${MOODS[n.mood]}"><div class="grow"><h3 style="margin:0 0 7px">${highlight(MOODS[n.mood])}的一天</h3><span class="small muted">${highlight(n.date.replace('T',' '))}</span></div><div class="note-fold-row"><button type="button" data-local-fold="${esc(n.id)}" data-latest="${index===0}" data-open="true">收起 ⌃</button></div></div><p class="note-text">${highlight(n.text)}</p>${n.photos?.length?`<div class="note-photos">${n.photos.map((p,i)=>`<img data-note="${esc(n.id)}" data-photo="${i}" src="${esc(p)}" alt="日记照片 ${i+1}" loading="lazy">`).join('')}</div>`:''}<div class="note-actions row between"><span class="small muted">♡ 平凡的小事，也值得珍藏</span><button type="button" data-edit="${esc(n.id)}">编辑</button></div></article>`:`<article class="panel compact-note" data-note-anchor="local:${esc(n.id)}"><button type="button" class="compact-toggle" data-local-fold="${esc(n.id)}" data-latest="${index===0}" data-open="false" aria-expanded="false"><img class="pet ${keywordHit(MOODS[n.mood])?'mood-hit':''}" src="${pet(n.tiger!==false,n.mood)}" alt="${MOODS[n.mood]}"><span class="grow"><span class="small muted">${highlight(MOODS[n.mood])} · ${highlight(n.date.replace('T',' '))}</span><span class="one-line">${highlight(n.text||'珍藏的照片')}</span></span><span>⌄</span></button></article>`;}).join(''):`<div class="empty"><img src="./assets/couple.png" alt="虎羊抱心"><h3>${journalFilter.query||journalFilter.from||journalFilter.until?'没有找到这段回忆':'今天，想给未来留点什么？'}</h3><p>一句碎碎念、一张照片、一点小心动。<br>这里都替你好好收着。</p></div>`;main.querySelectorAll('[data-local-fold]').forEach(b=>b.onclick=()=>{const y=readingRoot()?.scrollTop||0;localExpansion.set(b.dataset.localFold,b.dataset.open!=='true');draw();scrollPage(y);});main.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editNote(state.notes.find(n=>n.id===b.dataset.edit)));main.querySelectorAll('[data-photo]').forEach(im=>im.onclick=()=>openPhotoGallery(sheet,state.notes.find(n=>n.id===im.dataset.note).photos,+im.dataset.photo));bind(main,'new-note',()=>editNote());};mountSearch(main,()=>{localExpansion.clear();draw();});installCompose(()=>editNote());markNoteCompose(!!noteDrafts.get(cloud?.session?.user.id||'local',noteDraftKey('local'),'note'));draw();bind(main,'collapse-all',collapseNotes);cloudUi?.mountBar(main);}
@@ -599,9 +599,40 @@ function renderNotes(){
  for(let i=0;i<3;i++)bind(m,'src'+i,()=>{albumFilter=i;renderNotes()});m.querySelectorAll('[data-index]').forEach(x=>x.onclick=()=>viewMedia(photos,+x.dataset.index))
  }
  if(extra==='wishes'){
- fab('许愿',()=>form('一起许个愿','<textarea required maxlength=150 name=name placeholder="想和你一起…"></textarea>',(v,d)=>send({op:'wish',name:v.name},d)));
+ fab(wishDraft?'继续许愿':'许愿',openWish);
  drawWishes(m)
  }
+}
+let wishDraft='';
+function openWish(){
+ const owner=me();
+ if(!owner)return openLogin();
+ const d=form('一起许个愿','<textarea required maxlength="150" name="name" aria-label="心愿" placeholder="想和你一起…"></textarea>',async v=>{
+  if(owner!==me()||!v.name.trim())return;
+  input.readOnly=true;
+  try{
+   await send({op:'wish',name:v.name.trim()},d);
+   if(d.dataset.saved&&owner===me())wishDraft=''
+  }finally{input.readOnly=false}
+ });
+ d.classList.add('wishEditor');
+ d.oncancel=e=>{if(d.dataset.saving)e.preventDefault()};
+ d.addEventListener('click',e=>{if(d.dataset.saving)e.stopImmediatePropagation()},true);
+ $('h2',d).insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4Q13 3 14 5L16 10 22 11Q24 11 22 13L18 17 19 23Q19 25 17 24L12 21 7 24Q5 25 5 23L6 17 2 13Q0 11 3 11L9 10Z" fill="currentColor" fill-opacity=".16"/><path d="M23 2v5m-2.5-2.5h5"/></svg>');
+ const input=$('textarea',d),cancel=$('.modal-foot [data-close]',d);
+ cancel.insertAdjacentHTML('afterend',button('暂存离开','stashWish'));
+ const stash=$('[data-act=stashWish]',d),save=$('.modal-foot .primary',d);
+ input.value=wishDraft;
+ function update(){
+  save.disabled=stash.disabled=!input.value.trim();
+  if(owner===me())wishDraft=save.disabled?'':input.value
+ }
+ input.oninput=update;update();
+ cancel.onclick=()=>{if(!d.dataset.saving){wishDraft='';d.close()}};
+ stash.onclick=()=>{if(!d.dataset.saving){d.close();toast('已暂存，点「继续许愿」接着写')}};
+ d.addEventListener('close',()=>{
+  if(owner===me()&&page==='notes'&&extra==='wishes'&&!$('dialog.wishEditor[open]'))fab(wishDraft?'继续许愿':'许愿',openWish)
+ },{once:true})
 }
 let cities=[],visits=[],features=[],cityAreas=[];
 

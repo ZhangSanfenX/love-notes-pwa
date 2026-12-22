@@ -470,3 +470,11 @@ dialog :is(.modal-head button[aria-label="关闭"],button[aria-label^="移除照
 dialog .modal-head button[aria-label="关闭"]:active,#atlas .placePopup .leaflet-popup-close-button:active{transform:scale(.9)}
 
 .atlasPending{height:clamp(210px,40vh,420px);border-radius:18px;background:var(--soft)}
+
+.wishEditor h2{display:flex;align-items:center;gap:7px}
+.wishEditor h2 svg{width:1.15em;height:1.15em;color:var(--rose);transform:rotate(9deg)}
+.wishEditor textarea{display:block;resize:none;min-height:112px;line-height:1.65}
+.wishEditor .modal-foot{flex-wrap:nowrap;gap:8px}
+.wishEditor .modal-foot button{padding-inline:clamp(10px,3vw,16px);white-space:nowrap}
+.wishEditor [data-act=stashWish]{margin-right:auto;background:transparent}
+.wishEditor .modal-foot button:disabled{opacity:.46}
