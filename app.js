@@ -208,7 +208,7 @@ async function exportCard(e,style,square){style=withScene(style);
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function installHelp(){const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;const d=sheet('把恋爱手记放在主屏幕',`<div class="status">${standalone?'✓ 已从主屏幕打开':'当前在浏览器中打开'}<br>${navigator.onLine?'已联网':'当前离线'} · ${navigator.serviceWorker.controller?'离线程序已就绪':'首次打开请联网等待离线程序准备'}</div><ol class="install-help"><li>在 iPhone 的 <strong>Safari</strong> 打开本站。</li><li>轻点分享按钮，选择“添加到主屏幕”；如有“作为网页 App 打开”，请开启。</li><li>确认添加后，从桌面的爱心图标打开。</li></ol><p class="help">首次打开需联网，离线程序就绪后可在断网时记日子和日记。Safari 与主屏幕版可能使用独立存储，建议安装后再正式记录；切换前可导出备份。</p><p class="help">iPhone 桌面小组件需原生 App；提醒请在设置中导出日历。系统清理网站数据、移除网页 App 或更换手机可能丢失记录，请定期备份。</p><p class="help">iPhone 图标固定使用“心里的虎羊”。已安装的桌面图标不保证随程序自动刷新；换图标前先导出备份，再从 Safari 添加新的网页 App，确认数据已恢复后再处理旧入口。</p>${installPrompt?button('安装到这台设备','install','primary full'):''}`);bind(d,'install',async()=>{await installPrompt.prompt();installPrompt=null;d.close();});}
-function renderSettings(){const main=$('#main'),r=reminders(state);main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('我们的称呼',`<input id="names" maxlength="40" value="${esc(state.names||'ZYW♥CSX')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 ${r.length} 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.0.4<br>愿每一个普通日子，都有被爱的证据。</p>`;
+function renderSettings(){const main=$('#main'),r=reminders(state);main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('我们的称呼',`<input id="names" maxlength="40" value="${esc(state.names||'ZYW♥CSX')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 ${r.length} 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.0.5<br>愿每一个普通日子，都有被爱的证据。</p>`;
   if(workspaceHistory().length){const panel=document.createElement('section');panel.className='panel stack';panel.innerHTML='<h3>本机恢复记录</h3><p class="help">当前使用恢复后的手记。恢复前的本机资料仍保留，切换只用于核对或导出，不会自动合并两边内容。</p>'+button('查看恢复前的本机资料','previous-workspace');main.append(panel);bind(panel,'previous-workspace',()=>confirmAction('切换查看恢复前的资料？','两边数据均保留，不会自动合并。若旧资料仍不可读取，可在恢复页返回上次打开的手记。',previousWorkspace));}
   $('#anniversary-detail-style').value=state.anniversaryDetailStyle||'card';$('#anniversary-detail-style').onchange=ev=>act(s=>s.anniversaryDetailStyle=ev.target.value,()=>toast('详情样式已保存'));
   $('#appearance').value=state.appearance||'system';$('#appearance').onchange=ev=>act(s=>s.appearance=ev.target.value,render);bind(main,'save-names',()=>act(s=>s.names=$('#names').value.trim()||'ZYW♥CSX',()=>toast('已经记住啦')));bind(main,'install-help',installHelp);bind(main,'calendar',()=>{if(!r.length)return toast('请先编辑一个日子，开启日期或里程碑提醒');download(new Blob([calendar(state)],{type:'text/calendar;charset=utf-8'}),'恋爱手记提醒.ics');toast('日历文件已生成，请打开后导入系统日历');});bind(main,'backup',()=>{download(new Blob([JSON.stringify({format:'lovenotes-pwa',version:1,exported:new Date().toISOString(),data:state},null,2)],{type:'application/json'}),`恋爱手记备份-${today()}.json`);toast('请妥善保存备份，其中包含照片和日记');});bind(main,'restore',importBackup);bind(main,'milestones',manageDefaults);bind(main,'persist',async()=>{try{toast(await navigator.storage?.persist?.()?'已获得本机持久保存许可，仍建议定期备份':'浏览器暂未允许持久保存，请定期导出备份');}catch{toast('当前浏览器不提供持久保存，请定期备份');}});bind(main,'update',checkUpdate);
@@ -312,7 +312,7 @@ function duoRequest(action){
   const base=pair?.rev||0;
   let cursor=base,more=false,changes=[];
   do{
-   const data=await cloud.request('/api/duo?palette=1&rev='+cursor,action?'POST':'GET',action);
+   const data=await cloud.request('/api/duo?'+(pair?.palette?.shared?'':'palette=1&')+'rev='+cursor,action?'POST':'GET',action);
    if(owner!==me())throw Error('账号已切换');
    action=undefined;
    if(!data.changes||data.rev<cursor||data.more&&data.rev===cursor)throw Error('同步服务版本不匹配');
@@ -335,7 +335,7 @@ function duoRequest(action){
   if(result.wishes)result.wishes.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   if(!pair){for(const key of ['visits','moods','avatars'])result[key]??={};for(const key of ['places','wishes'])result[key]??=[]}
   if(owner===me())await receive(result);
-  return {rev:cursor,changed:true}
+  return {rev:cursor,changed:true,kinds:new Set(changes.map(x=>x.kind))}
  };
  const run=pairQueue.then(perform,perform);pairQueue=run.catch(()=>{});return run
 }
@@ -347,7 +347,7 @@ async function readPair(redraw){let id=me();try{let v=await duoRequest();pairChe
   try{patch.favorites=JSON.parse(localStorage.getItem('lovenotes-emoji-favorites-v1')||'[]')}catch{}
   syncPrefs(patch).finally(()=>initializingPrefs.delete(id))
  }
- if(!v.changed)return;if(redraw&&!document.querySelector('dialog[open]')&&['together','notes','map','settings'].includes(page)){let y=readingRoot().scrollTop;render();scrollPage(y)}}catch(e){if(id!==me())return;pairCheck=Date.now();pairFailures++;if(redraw&&!pair&&pairFailures===1)tip(e)}}
+ if(!v.changed||!redraw||!needsPairRender(v.kinds))return;if(redraw&&!document.querySelector('dialog[open]')&&['together','notes','map','settings'].includes(page)){let y=readingRoot().scrollTop;render();scrollPage(y)}}catch(e){if(id!==me())return;pairCheck=Date.now();pairFailures++;if(redraw&&!pair&&pairFailures===1)tip(e)}}
 setInterval(()=>{if(me()&&!document.hidden&&navigator.onLine&&!document.querySelector('dialog[open]')&&(!pairFailures||Date.now()-pairCheck>=Math.min(300000,20000*2**pairFailures)))pullPair()},45000);
 function reconnect(){
  if(!cloud?.session||document.hidden||!navigator.onLine||cloud.authRequired)return;
@@ -357,11 +357,33 @@ function reconnect(){
 window.addEventListener('focus',reconnect);
 navigator.connection?.addEventListener?.('change',reconnect);
 window.addEventListener('love-network-change',reconnect);
-async function send(a,d){if(!me())return openLogin();let id=me();try{await packMedia(a);await duoRequest(a);if(me()!==id)return;if(d)d.dataset.saved='yes';d?.close();let y=readingRoot().scrollTop;render();scrollPage(y)}catch(e){
+function needsPairRender(kinds){
+ if(!kinds)return false;
+ const any=(...types)=>types.some(t=>kinds.has(t));
+ if(kinds.has('prefs'))return true;
+ if(page==='map')return !mapMode&&!atlas?.updatePlaces&&any('places','avatars');
+ if(page==='notes')return any('avatars')||extra==='wishes'&&any('wishes')||extra==='album'&&any('places');
+ if(page==='settings')return any('avatars');
+ return page==='together'&&any('avatars','moods')
+}
+async function send(a,d){
+ if(!me())return openLogin();
+ if(a.op==='visit'||a.op==='travel')return saveCity(a,d);
+ if(d?.dataset.saving)return;
+ const id=me();
+ if(d){d.dataset.saving='yes';d.setAttribute('aria-busy','true')}
+ try{
+  await packMedia(a);
+  const result=await duoRequest(a);
+  if(me()!==id)return;
+  if(d)d.dataset.saved='yes';
+  d?.close();
+  if(needsPairRender(result.kinds)){let y=readingRoot().scrollTop;render();scrollPage(y)}
+ }catch(e){
  if(!d?.open)return tip(e);
  let error=$('.sendFailure',d);if(!error){error=document.createElement('p');error.className='sendFailure';error.setAttribute('role','alert');$('.modal-body',d).append(error)}
  error.textContent=e.message||'未能保存，请重试';error.scrollIntoView({block:'nearest'})
-}}
+}finally{if(d){delete d.dataset.saving;d.removeAttribute('aria-busy')}}}
 function form(title,html,submit,label='保存'){let d=sheet(title,html,'<button type=button data-close>取消</button><button class=primary>'+label+'</button>');$('form',d).onsubmit=async e=>{e.preventDefault();let b=$('.modal-foot .primary',d);b.disabled=true;try{await submit(Object.fromEntries(new FormData(e.target)),d)}catch(e){tip(e)}finally{b.disabled=false}};return d}
 function openLogin(){
  if(page!=='settings'){previous=page;page='settings';render();scrollPage(0)}
@@ -496,7 +518,7 @@ function preferences(){
  if(window.LoveNative){
   let install=m.querySelector('[data-act=install-help]')?.closest('.panel');
   if(install){install.innerHTML=button('更换桌面图标','native-icons','full');bind(install,'native-icons',showIcons)}
-  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.0.4','Android 2.0.4')
+  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.0.5','Android 2.0.5')
  }
 }
 function renderNotes(){
@@ -534,17 +556,60 @@ function renderNotes(){
 let cities=[],visits=[],features=[],cityAreas=[];
 
 let sharedCities=false;
+// Pending visits only affect presentation. The stored revision always belongs to the server.
+const cityWrites=new Map();
+function cityData(code){
+ const item=pair?.visits?.[code],a=cityWrites.get(me()+':'+code);
+ if(!a)return item;
+ const v={...item};
+ if(a.op==='travel')v.votes={...v.votes,[me()]:a.choice};
+ else if(a.remove){delete v[me()];delete v.votes}
+ else v[me()]=v[me()]||[];
+ return v
+}
+function visitRow(f,i){
+ const v=cityData(f.properties.adcode);
+ return Object.assign(people.map(u=>v?.[u]),{i})
+}
+async function saveCity(a,d){
+ const user=me(),key=user+':'+a.code;
+ if(cityWrites.has(key))return toast('这座城市正在同步');
+ if(!navigator.onLine)return toast('当前离线，联网后再保存');
+ cityWrites.set(key,a);
+ if(d){d.dataset.saved='yes';d.close()}
+ atlas?.updateCities?.([a.code]);
+ let failed=false;
+ try{await duoRequest(a)}catch{failed=true}
+ finally{
+  cityWrites.delete(key);
+  if(user===me()){
+   atlas?.updateCities?.([a.code]);
+   if(failed){
+    toast('城市更新未确认，已恢复上次记录，正在重新核对');
+    if(pairPending?.user===user)await pairPending.promise.catch(()=>{});
+    if(me()===user)pullPair(true,true)
+   }
+  }
+ }
+}
 function travelState(i){
- const v=pair?.visits?.[features[i].properties.adcode],votes=v?.votes||{};
+ const v=cityData(features[i].properties.adcode),votes=v?.votes||{};
  return !v?.ZYW||!v.CSX?'':votes.ZYW==='together'&&votes.CSX==='together'?'一起去过':!votes[me()]?'待确认':!votes[people.find(u=>u!==me())]?'等对方确认':'分别去过'
 }
 function cityLists(m){
- const pending=cities.filter((_,i)=>travelState(i)==='待确认').length;
+ const states=cities.map((_,i)=>travelState(i));
+ const pending=states.filter(s=>s==='待确认').length;
  const panel=$('#cityPanel',m);
+ const signature=JSON.stringify([sharedCities,me(),...visits.map((v,i)=>[!!v[0],!!v[1],states[i]])]);
+ if(panel.listSignature===signature)return;
+ panel.listSignature=signature;
  panel.innerHTML='<div class="filters mapTabs">'+button('我的足迹','mine',sharedCities?'':'selected')+button('我们的足迹'+(pending?'<b class="countDot">'+pending+'</b>':''),'ours',sharedCities?'selected':'')+'</div>';
- const indices=cities.map((_,i)=>i).filter(i=>sharedCities?travelState(i):visits[i][people.indexOf(me())]).sort((a,b)=>Number(travelState(b)==='待确认')-Number(travelState(a)==='待确认'));
- panel.insertAdjacentHTML('beforeend',indices.map(i=>button(esc(cities[i])+'<small>'+travelState(i)+'</small>'+ic('right'),'city'+i,'duoLink')).join('')||'<p class=help>还没有点亮的城市</p>');
- indices.forEach(i=>bind(panel,'city'+i,()=>focusCity(i)));
+ const indices=cities.map((_,i)=>i).filter(i=>sharedCities?states[i]:visits[i][people.indexOf(me())]).sort((a,b)=>Number(states[b]==='待确认')-Number(states[a]==='待确认'));
+ panel.insertAdjacentHTML('beforeend',indices.map(i=>button(esc(cities[i])+'<small>'+states[i]+'</small>'+ic('right'),'city'+i,'duoLink')).join('')||'<p class=help>还没有点亮的城市</p>');
+ panel.onclick=e=>{
+  const action=e.target.closest('button')?.dataset.act;
+  if(action?.startsWith('city'))focusCity(+action.slice(4))
+ };
  ['mine','ours'].forEach((key,i)=>bind(panel,key,()=>{sharedCities=!!i;cityLists(m)}))
 }
 const libraries=new Map();
@@ -561,7 +626,7 @@ async function mapLibraries(){
  await loadLibrary('./vendor/maps/plugin.js')
 }
 async function showMap(){
- const m=mainEl(),t=mapMode,places=pair?.places||[];
+ const m=mainEl(),t=mapMode,places=[...(pair?.places||[])];
  if(!window.L?.maplibreGL){
   m.innerHTML='<p class="loading">正在展开地图…</p>';
   try{await mapLibraries()}catch(e){if(m.isConnected)m.textContent=e.message;return}
@@ -571,27 +636,96 @@ async function showMap(){
  for(let i=0;i<2;i++)bind(m,'map'+i,()=>{mapMode=i;render()});
  if(!me())m.insertAdjacentHTML('beforeend',button('登录后记录足迹','login','full'));bind(m,'login',openLogin);
  if(t&&!geo){try{geo=await (await fetch('./vendor/maps/cities.json')).json()}catch{return toast('城市边界未能加载')}if(!m.isConnected)return;features=geo.features.filter(f=>f.properties.name);features.forEach((f,i)=>f.properties.i=i);cities=features.map(f=>f.properties.name)}
- visits=features.map((f,i)=>Object.assign(people.map(u=>pair?.visits?.[f.properties.adcode]?.[u]),{i}));
+ visits=features.map(visitRow);
  if(t)m.insertAdjacentHTML('beforeend','<div class="panel stats">'+['共同点亮','ZYW 去过','CSX 去过'].map((s,i)=>'<div><small>'+s+'</small><h3>'+visits.filter(v=>i?v[i-1]:v.every(Boolean)).length+' 座</h3></div>').join('')+'</div>');
  m.insertAdjacentHTML('beforeend','<div id=atlas></div>');
  let map=atlas=L.map('atlas',{zoomSnap:.1,minZoom:2,maxZoom:t?11:18,attributionControl:false});L.control.attribution({prefix:false}).addTo(map);
  if(t){
- const colors=tripColors(),visitColor=v=>colors[v.every(Boolean)?travelState(v.i)==='一起去过'?3:2:v[0]?0:1];
+ let colors=tripColors(),visitColor=v=>colors[v.every(Boolean)?travelState(v.i)==='一起去过'?3:2:v[0]?0:1];
  const legend=[0,1,2,3].map(i=>'<span><i style="background:'+colors[i]+'"></i>'+mapNames[i]+'</span>').join('');
  m.insertAdjacentHTML('beforeend','<div class="row between keys">'+legend+button('回全国','reset','plain')+'</div><div class="row between"><h2>点亮的城市</h2>'+button('找城市','find','plain')+'</div><section id=cityPanel></section>');
  cityLists(m);
  const national=()=>map.fitBounds([[3,73],[54,136]],{padding:[6,6]});national();bind(m,'reset',national);bind(m,'find',findCity);fab('打卡',findCity);
  cityAreas=[];L.geoJSON(geo,{attribution:'行政区划 · DataV Atlas',style:f=>{let v=visits[f.properties.i],c=!v?'#999':v.some(Boolean)?visitColor(v):document.documentElement.dataset.theme==='light'?'#dddce6':'#4a5064';return {color:document.documentElement.dataset.theme==='light'?'#fff':'#292e3d',weight:.55,fillColor:c,fillOpacity:1}},onEachFeature:(f,l)=>{let i=f.properties.i;if(i==null)return;cityAreas[i]=l;l.on('click',()=>city(i))}}).addTo(map);national();
-let labels=L.layerGroup().addTo(map);function refresh(){labels.clearLayers();let z=map.getZoom();cityAreas.forEach((l,i)=>{let c=l.getBounds().getCenter(),v=visits[i];if(!map.getBounds().contains(c))return;if(z<6&&!v.some(Boolean))return;let label=z>6.7||z>5&&v.some(Boolean);if(!label&&!v.some(Boolean))return;L.marker(c,{interactive:false,icon:L.divIcon({className:'stamp',iconSize:[70,18],html:label?'<b>'+cities[i]+'</b>':'<i style="background:'+visitColor(v)+'"></i>'})}).addTo(labels)})}map.on('moveend',refresh);refresh()
+ const labels=new Map(),centers=cityAreas.map(l=>l.getBounds().getCenter());
+ const lookup=new Map(features.map((f,i)=>[String(f.properties.adcode),i]));
+ function refresh(indices){
+  const z=map.getZoom(),bounds=map.getBounds();
+  for(const i of indices){
+   const c=centers[i],v=visits[i],prior=labels.get(i);
+   const label=z>6.7||z>5&&v.some(Boolean);
+   if(!bounds.contains(c)||(!label&&!v.some(Boolean))){
+    if(prior){prior.marker.remove();labels.delete(i)}
+    continue
+   }
+   const html=label?'<b>'+esc(cities[i])+'</b>':'<i style="background:'+visitColor(v)+'"></i>';
+   if(prior?.html===html)continue;
+   const icon=L.divIcon({className:'stamp',iconSize:[70,18],html});
+   const marker=prior?prior.marker.setIcon(icon):L.marker(c,{interactive:false,icon}).addTo(map);
+   labels.set(i,{marker,html})
+  }
+ }
+ const all=Array.from(cities.keys());
+ const status=document.createElement('span');status.className='citySync';status.setAttribute('role','status');$('#atlas',m).before(status);
+ map.updateCities=(codes,palette=false)=>{
+  if(!m.isConnected)return;
+  const indices=palette?all:codes.map(code=>lookup.get(String(code))).filter(i=>i!=null);
+  if(palette){
+   colors=tripColors();
+   m.querySelectorAll('.keys span i').forEach((el,i)=>el.style.background=colors[i])
+  }
+  const neutral=document.documentElement.dataset.theme==='light'?'#dddce6':'#4a5064';
+  for(const i of indices){
+   const row=visits[i]=visitRow(features[i],i);
+   const fillColor=row.some(Boolean)?visitColor(row):neutral;
+   if(cityAreas[i].options.fillColor!==fillColor)cityAreas[i].setStyle({fillColor})
+  }
+  const pending=[...cityWrites.keys()].filter(k=>k.startsWith(me()+':')).length;
+  status.textContent=pending?'同步中 · '+pending:'';
+  m.querySelectorAll('.stats h3').forEach((el,i)=>{
+   const n=visits.filter(v=>i?v[i-1]:v.every(Boolean)).length+' 座';
+   if(el.textContent!==n)el.textContent=n
+  });
+  refresh(indices);
+  cityLists(m)
+ };
+ map.on('moveend',()=>refresh(all));refresh(all);if(cityWrites.size)map.updateCities([]);
 
  }else{
  map.setView([34.38116,108.97183],15);const point=mapTools(m,map,places);
  try{L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty',interactive:false}).addTo(map)}catch{toast('街道底图无法加载，仍可浏览足迹')}
- places.forEach((p,i)=>L.marker(p.coords,{icon:L.divIcon({className:'spot',iconSize:[104,34],iconAnchor:[52,34],html:'<b>♥ '+esc(p.name)+'</b>'})}).on('click',()=>place(p)).addTo(map));
  map.on('click',e=>point([e.latlng.lat,e.latlng.lng],'地图选点',true));fab('足迹',()=>point.locate());
- m.insertAdjacentHTML('beforeend','<div class="row between"><h2>足迹手记</h2>'+button('全部地点','all','plain')+'</div>'+places.map((p,i)=>'<article class="panel footprint">'+footContent(p,i)+'</article>').join(''));
- places.forEach((p,i)=>wireFoot(m,p,i));
- bind(m,'all',()=>{if(places.length)map.fitBounds(places.map(p=>p.coords),{padding:[36,36],maxZoom:15})});places.forEach((p,i)=>bind(m,'place'+i,()=>{map.setView(p.coords,16);place(p)}))
+ m.insertAdjacentHTML('beforeend','<div class="row between"><h2>足迹手记</h2>'+button('全部地点','all','plain')+'</div><div id="footRows"></div>');
+ bind(m,'all',()=>{if(places.length)map.fitBounds(places.map(p=>p.coords),{padding:[36,36],maxZoom:15})});
+ const rows=$('#footRows',m),entries=new Map();
+ map.updatePlaces=(items,avatars=false)=>{
+  if(!m.isConnected)return;
+  const keep=new Set(items.map(p=>p.id));
+  for(const [id,entry] of entries)if(!keep.has(id)){
+   entry.marker.remove();entry.row.remove();entries.delete(id)
+  }
+  places.splice(0,places.length,...items);
+  items.forEach((p,i)=>{
+   let entry=entries.get(p.id);
+   if(!entry){
+    const row=document.createElement('article');row.className='panel footprint';
+    entry={row,marker:L.marker(p.coords).on('click',()=>place(entry.item))};
+    entries.set(p.id,entry)
+   }
+   const {row,marker,item}=entry;
+   if(avatars||item!==p){
+    entry.item=p;
+    if(!item||item.name!==p.name||String(item.coords)!==String(p.coords)){
+     marker.setLatLng(p.coords).setIcon(L.divIcon({className:'spot',iconSize:[104,34],iconAnchor:[52,34],html:'<b>♥ '+esc(p.name)+'</b>'})).addTo(map)
+    }
+    row.innerHTML=footContent(p,p.id);
+    wireFoot(row,p,p.id);
+    bind(row,'place'+p.id,()=>{map.setView(p.coords,16);place(p)})
+   }
+   if(rows.children[i]!==row)rows.insertBefore(row,rows.children[i]||null)
+  })
+ };
+ map.updatePlaces([...places]);
  }
  if(views[t])map.setView(...views[t]);map.on('moveend',()=>views[t]=[map.getCenter(),map.getZoom()])
 }
@@ -601,7 +735,8 @@ function city(i){
  if(!me())return openLogin();
  const code=String(features[i].properties.adcode),mine=visits[i][people.indexOf(me())];
  let date='';
- const votes=pair.visits[code]?.votes||{};
+ if(cityWrites.has(me()+':'+code))return toast('这座城市正在同步');
+ const votes=pair?.visits?.[code]?.votes||{};
  const d=form(cities[i],people.map((u,j)=>'<div class="row moodDetail">'+avatar(u)+u+' '+(visits[i][j]?.join('、')||(visits[i][j]?'去过':'未打卡'))+'</div>').join('')+
   (travelState(i)?'<h3>那次是一起去的吗？</h3><p class=help>'+travelState(i)+'</p><div class="filters mapTabs">'+['一起去的','分开去的'].map((n,k)=>button(n,'vote'+k,votes[me()]===['together','apart'][k]?'selected':'')).join('')+'</div>':'')+
   button('＋ 添加到访日期（选填）','visitDate','full')+
@@ -613,7 +748,7 @@ function city(i){
   $('[data-act=visitDate]',d).textContent=date?'到访日期 · '+date:'＋ 添加到访日期（选填）';
   $('.modal-foot .primary',d).textContent=date&&mine?'添加日期':'我去过';
  }}));
- bind(d,'undo',()=>{confirmAction('撤销打卡？','会同时移除到访日期和同行确认。',()=>send({op:'visit',code,remove:true},d))})
+ bind(d,'undo',()=>{confirmAction('撤销打卡？','会同时移除到访日期和同行确认。',()=>{send({op:'visit',code,remove:true},d)})})
 
 }
 function footContent(p,i,detail=false){
@@ -808,8 +943,9 @@ async function receive(v){
  pair=v.partial?{...pair,...v}:v;
  if(v.palette){
   document.querySelectorAll('.mapSample i').forEach((chip,i)=>chip.style.background=tripColors()[i]);
-  if(page==='map'&&mapMode===1&&atlas&&$('dialog[open]')){const y=readingRoot().scrollTop;render();scrollPage(y)}
  }
+ if(v.places||v.avatars)atlas?.updatePlaces?.(pair.places||[],!!v.avatars);
+ if(v.visits||v.palette)atlas?.updateCities?.(Object.keys(v.visits||{}),!!v.palette);
  await idbPair(id,pair).catch(()=>{})}
 }
 
@@ -818,7 +954,15 @@ function idbPair(id,value){return new Promise((resolve,reject)=>{const key='duo-
 function mediaAttr(src){return src.startsWith('media:')?'data-media="'+esc(src)+'"':'src="'+esc(src)+'"'}
 async function viewMedia(sources,i){try{openPhotoGallery(sheet,sources,i,unpack)}catch(e){tip(e)}}
 const visibleMedia=new IntersectionObserver(items=>{for(const x of items)if(x.isIntersecting){visibleMedia.unobserve(x.target);unpack(x.target.dataset.media).then(src=>{if(x.target.isConnected)x.target.src=src}).catch(tip)}});
-new MutationObserver(records=>{for(const r of records)for(let n of r.addedNodes)if(n.nodeType===1){if(n.matches('[data-media]'))visibleMedia.observe(n);n.querySelectorAll('[data-media]').forEach(e=>visibleMedia.observe(e))}}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(records=>{
+ for(const r of records){
+  if(r.target.closest?.('#atlas'))continue;
+  for(const n of r.addedNodes)if(n.nodeType===1){
+   if(n.matches('[data-media]'))visibleMedia.observe(n);
+   n.querySelectorAll('[data-media]').forEach(e=>visibleMedia.observe(e))
+  }
+ }
+}).observe(document.body,{childList:true,subtree:true});
 
 let wishFilter=0;
 function drawWishes(m){
@@ -834,7 +978,11 @@ function drawWishes(m){
  a.className='panel task'+(complete?' achieved':'');
  a.innerHTML=button(checked?'✓':'','done','tick'+(checked?' ticked':''))+'<div class="grow"><strong>'+esc(w.name)+'</strong><div class="taskMeta">'+avatar(w.owner)+esc(w.owner)+'<span>·</span>'+esc(desc)+(w.locks.length?ic('lock'):'')+'</div></div>'+button('•••','more','plain');
  let b=$('[data-act=done]',a);b.setAttribute('aria-label',checked?'撤销我的确认':'确认完成');b.setAttribute('aria-pressed',checked);
- b.onclick=()=>{const act=()=>send({op:'done',id:w.id,checked:!checked});checked?confirmAction('撤销完成确认？','心愿将回到未完成列表。',act):act()};
+ b.onclick=()=>{const act=async()=>{
+  if(b.disabled)return;b.disabled=true;b.classList.add('savingWish');
+  try{await send({op:'done',id:w.id,checked:!checked})}
+  finally{b.disabled=false;b.classList.remove('savingWish')}
+ };checked?confirmAction('撤销完成确认？','心愿将回到未完成列表。',act):act()};
  bind(a,'more',()=>{let d=sheet('心愿详情','<h3>'+esc(w.name)+'</h3>'+people.map(u=>'<p>'+avatar(u)+' '+u+'　'+(w.done.includes(u)?'已确认':'待确认')+(w.locks.includes(u)?' · 已锁定':'')+'</p>').join('')+button(locked?'解除我的锁':'锁定心愿','lock','full')+(w.owner===me()&&!w.locks.length?button('删除心愿','del','plain full'):''));
  bind(d,'lock',()=>send({op:'locks',id:w.id,checked:!locked},d));bind(d,'del',()=>{confirmAction('删除这条心愿？','删除后无法恢复。',()=>send({op:'delete',id:w.id},d))})});m.append(a)
  }

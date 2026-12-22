@@ -392,3 +392,9 @@ html[data-welcome="0"] .welcome .play,html[data-welcome="2"] .welcome .ripple,ht
 .colorLab .channel input[type=range]::-moz-range-thumb{width:15px;height:15px;border:3px solid white;background:transparent;border-radius:50%;box-shadow:0 1px 5px #0006}
 .colorLab .channel{grid-template-columns:12px minmax(0,1fr) 52px 10px;gap:5px}
 @media(max-width:370px){.hueLayout{gap:7px;grid-template-columns:76px minmax(0,1fr)}.colorLab .channel{grid-template-columns:11px minmax(0,1fr) 42px 10px;gap:3px}}
+
+.citySync:not(:empty){position:absolute;z-index:500;right:24px;margin-top:10px;background:var(--paper);color:var(--accent);box-shadow:0 2px 10px #16162e20;pointer-events:none;border-radius:22px;padding:6px 11px;font-size:12px}
+#footRows{display:grid;gap:12px;min-width:0}
+#footRows .footprint{min-width:0}
+dialog[aria-busy=true] .modal-foot .primary:before,.citySync:not(:empty):before,.savingWish:before{content:'';display:inline-block;vertical-align:middle;border:2px solid currentColor;border-right-color:transparent;width:12px;height:12px;margin-right:6px;border-radius:50%;animation:turnSync .8s linear infinite}
+dialog[aria-busy=true] .modal-foot .primary{pointer-events:none}
