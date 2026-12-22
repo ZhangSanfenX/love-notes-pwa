@@ -62,7 +62,7 @@ export class CloudJournal {
  let more=note.responseMore,after=note.responseNext;while(more){const page=await this.request('/api/notes/'+id+'/responses?after='+encodeURIComponent(after));if(page.responseRevision!==note.responseRevision||page.version!==note.version)throw Error('回应正在更新，请稍后重试；本机内容已保留');note.responses.push(...page.responses);if(note.responses.length>10000||!page.responseNext||page.responseNext<=after)throw Error('回应分页异常，本机内容已保留');more=page.responseMore;after=page.responseNext;}if(meta&&(note.version!==meta.version||note.responseRevision!==meta.responseRevision))throw Error('记录正在更新，稍后重试');return note;}
  async sync(){
   if(this.db?.resilientStorage?.needsReview){this.status='本机内容已从恢复副本读取，请先核对后恢复同步';this.onChange('status');return;}
-  if(!this.session||this.session.user.forceChange||this.authRequired)return;if(this.busy){this.again=true;return;}this.busy=true;this.status='正在同步…';this.onChange('status');
+  if(!this.session||this.session.user.forceChange||this.authRequired)return;if(this.busy){this.again=true;return this.whenIdle;}this.busy=true;let finish;this.whenIdle=new Promise(resolve=>{finish=resolve});this.status='正在同步…';this.onChange('status');
   try{
    const current=await this.request('/api/session');if(!current.user?.id||current.user.id!==this.session?.user.id)throw Error('账号校验异常，已暂停本次同步');if(this.calendar?.due())try{await this.calendar.sync();}catch(e){if(e.status===401)throw e;this.calendar.last=Date.now();await this.change(s=>{if(s.calendar)s.calendar.message=e.message;},'status');}await this.change(s=>s.session.user=current.user,false);
    for(const [id,p]of Object.entries(copy(this.state.pending))){if(p.conflict)continue;let result;
@@ -81,6 +81,6 @@ export class CloudJournal {
    await this.change(s=>{s.items=items;s.repairAudit=2;s.responseAudit=2;s.originalAudit=1;s.syncIssues=issues;s.remoteRevision=indexRevision(index);});this.reviewIndexReady=!issues.length;this.probeFailures=issues.length?this.probeFailures+1:0;this.status=issues.length?`已同步 ${readable} 条，${issues.length} 条${issues.some(x=>x.missing)?'待恢复':'暂未读取'}${repaired?' · 已补传 '+repaired+' 条':''}`:this.pendingCount?'有待处理的同步冲突':'已同步 · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
 
   }catch(error){this.probeFailures++;if(error.status===401){this.authRequired=true;this.status='登录已失效，请重新登录；未上传内容仍保留';}else if(error.code==='password_change_required'){await this.change(s=>s.session.user.forceChange=true);this.status='请先修改初始密码';}else this.status=navigator.onLine?error.message:'离线中，内容已保存在本机等待同步';}
-  finally{this.busy=false;this.onChange(this.authRequired?'data':'status');if(this.again){this.again=false;if(!this.authRequired)this.sync();}}
+  finally{this.busy=false;this.onChange(this.authRequired?'data':'status');if(this.again){this.again=false;if(!this.authRequired){finish(this.sync());return;}}finish();}
  }
 }

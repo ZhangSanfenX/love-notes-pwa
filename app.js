@@ -68,13 +68,13 @@ function card(e,style={},square=false){style=withScene(style);
 }
 function render(){
   heroObserver?.disconnect();installCompose(null);applyTheme();shell();
-  const reader=readingRoot(),hold=()=>{clearTimeout(interactionRelease);touchReading=true;},release=()=>{clearTimeout(interactionRelease);interactionRelease=setTimeout(()=>{touchReading=false;if(cloudDirty){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);}},120);};reader.onscroll=()=>{lastReadingScroll=performance.now();if(cloudDirty){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);}};for(const event of ['pointerdown','touchstart'])reader.addEventListener(event,hold,{passive:true});for(const event of ['pointerup','touchend','pointercancel','touchcancel'])reader.addEventListener(event,release,{passive:true});document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{const samePage=page===b.dataset.page,now=performance.now(),fold=b.dataset.page==='notes'&&lastJournalTap>0&&now-lastJournalTap<=500;lastJournalTap=b.dataset.page==='notes'?now:0;if(b.dataset.page==='notes'&&page!=='notes'){extra='';cloudUi?.openShared()}page=b.dataset.page;if(!samePage&&me())pullPair();if(fold){lastJournalTap=0;collapseNotes();}else if(!samePage)render();if(!samePage)scrollPage(0);armLiveSync(!samePage,true);});bind(document,'settings',()=>{previous=page;page='settings';render();scrollPage(0);});({together:dashboard,map:showMap,home:renderHome,cards:renderCards,notes:renderNotes,settings:renderSettings})[page]();if(page==="settings")preferences();paintStorageNotice();
+  const reader=readingRoot(),hold=()=>{clearTimeout(interactionRelease);touchReading=true;},release=()=>{clearTimeout(interactionRelease);interactionRelease=setTimeout(()=>{touchReading=false;if(cloudDirty){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);}},120);};reader.onscroll=()=>{lastReadingScroll=performance.now();if(cloudDirty){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);}};for(const event of ['pointerdown','touchstart'])reader.addEventListener(event,hold,{passive:true});for(const event of ['pointerup','touchend','pointercancel','touchcancel'])reader.addEventListener(event,release,{passive:true});document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{const samePage=page===b.dataset.page,now=performance.now(),fold=b.dataset.page==='notes'&&lastJournalTap>0&&now-lastJournalTap<=500;lastJournalTap=b.dataset.page==='notes'?now:0;if(b.dataset.page==='notes'&&page!=='notes'){extra='';cloudUi?.openShared()}page=b.dataset.page;if(!samePage&&page==='map'){mapMode=0;views[0]=null}if(!samePage&&me())pullPair();if(fold){lastJournalTap=0;collapseNotes();}else if(!samePage)render();if(!samePage)scrollPage(0);armLiveSync(!samePage,true);});bind(document,'settings',()=>{previous=page;page='settings';render();scrollPage(0);});({together:dashboard,map:showMap,home:renderHome,cards:renderCards,notes:renderNotes,settings:renderSettings})[page]();if(page==="settings")preferences();paintStorageNotice();
 }
 function renderHome(){
   const main=$('#main'),e=featured();const upcoming=reminders(state).slice(0,1);
   fab('记录',()=>editEvent());main.innerHTML=`<button class="duoLink" data-act="cards">纪念卡与小组件 ${ic('right')}</button><div class="filters">${['全部','纪念日','生日','倒数日','大事记',...(state.customTags||[])].map(f=>`<button data-filter="${esc(f)}" class="${filter===f?'selected':''}">${esc(f)}</button>`).join('')}</div><p class="help">长按卡片可拖动排序</p><div id="event-list"></div><p class="footer-quote">“平凡的一天，因为有你，变得特别。”</p>`;
   const events=orderedEvents(state.events).filter(x=>filter==='全部'||x.type===filter||x.tag===filter);
-  $('#event-list').innerHTML=events.length?events.map(x=>{const v=count(x),im=withScene(x.cardStyle).photo||sticker(x.cardStyle);return `<button class="event" data-id="${esc(x.id)}">${im?`<img class="pet ${withScene(x.cardStyle).photo?'event-photo':''}" alt="" src="${esc(im)}">`:'<span class="heart" style="font-size:30px">♡</span>'}<div class="grow"><div class="event-title">${esc(x.title)}</div><div class="event-date">${esc(dateLabel(x))} · ${esc(x.type)}${x.annual?' · 每年':''}</div></div><div class="event-count"><strong>${v.n}</strong><small>${esc(v.unit)}</small></div></button>`;}).join(''):`<div class="empty"><img src="./assets/couple.png" alt="小老虎和小羊抱爱心"><h3>把第一次，和每一次都收好</h3><p>恋爱纪念、彼此生日、下一次见面……<br>从一个特别的日子开始吧。</p>${button('＋ 添加第一个日子','new-event','primary full')}</div>`;
+  $('#event-list').innerHTML=events.length?events.map(x=>{const v=count(x),im=withScene(x.cardStyle).photo||sticker(x.cardStyle);return `<button class="event" data-id="${esc(x.id)}">${im?`<img style="filter:blur(${withScene(x.cardStyle).photo?(+x.cardStyle.blur||0)*.07:0}px) brightness(${withScene(x.cardStyle).photo?1-(+x.cardStyle.shade||40)/100:1})" class="pet ${withScene(x.cardStyle).photo?'event-photo':''}" alt="" src="${esc(im)}">`:'<span class="heart" style="font-size:30px">♡</span>'}<div class="grow"><div class="event-title">${esc(x.title)}</div><div class="event-date">${esc(dateLabel(x))} · ${esc(x.type)}${x.annual?' · 每年':''}</div></div><div class="event-count"><strong>${v.n}</strong><small>${esc(v.unit)}</small></div></button>`;}).join(''):`<div class="empty"><img src="./assets/couple.png" alt="小老虎和小羊抱爱心"><h3>把第一次，和每一次都收好</h3><p>恋爱纪念、彼此生日、下一次见面……<br>从一个特别的日子开始吧。</p>${button('＋ 添加第一个日子','new-event','primary full')}</div>`;
   bind(main,'cards',()=>{page='cards';render()});bind(main,'new-event',()=>editEvent());bind(main,'hero-style',()=>e?editStyle(e):editEvent());bind(main,'hero',()=>e?eventDetail(e):editEvent());main.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderHome();});main.querySelectorAll('.event').forEach(b=>b.onclick=()=>eventDetail(state.events.find(x=>x.id===b.dataset.id)));installEventDrag($('#event-list'),()=>state.events,events=>act(s=>s.events=events,()=>{const y=readingRoot().scrollTop;renderHome();scrollPage(y);toast('顺序已保存')}),toast);
 }
 function renderDuration(node,control,e,mode){
@@ -132,7 +132,10 @@ function milestoneEditor(container,draft,library,changed=()=>{}){
 function editEvent(existing){
   const e=existing?clone(existing):{id:uid(),title:'',type:'纪念日',date:today(),inclusive:false,annual:false,note:'',remind:true,advance:true,milestoneOn:true,milestoneAdvance:true};const library=clone(state.milestoneLibrary||DEFAULTS);prepare(e,library);e.cardStyle??={scene:5};
   const d=sheet(existing?'编辑这一天':'收藏一个特别的日子',`${field('日子的名字',`<input name="title" required maxlength="40" placeholder="例如：我们在一起啦" value="${esc(e.title)}">`)}<div class="grid2">${field('分类',`<select name="type">${['纪念日','生日','倒数日','大事记'].map(t=>`<option ${t===e.type?'selected':''}>${t}</option>`).join('')}</select>`)}${field('历法',`<select name="calendar"><option value="solar">公历（默认）</option><option value="lunar" ${e.calendar==='lunar'?'selected':''}>农历</option></select>`)}${field('日期 · 公历',`<input name="date" type="date" min="1900-01-01" max="2199-12-31" required value="${e.date}">`)}</div><div id="lunar-fields"></div><p class="help" id="calendar-hint"></p>${toggle('包含本日 · 当天算第 1 天','inclusive',e.inclusive)}<p class="help">关闭：当天为第 0 天；开启：计数加 1。倒数日开启时包含今天。</p>${toggle('每年重复（按下一次日期倒数）','annual',e.annual)}<hr><h3>让重要的日子，不被错过</h3>${toggle('日期当天提醒','remind',e.remind)}${toggle('提前 3 天提醒','advance',e.advance)}<p class="help">纪念日与生日按每年同日；倒数日按目标日期。提醒通过下方“导入日历”交给 iPhone 日历执行。</p><div id="milestone-section">${toggle('一键开启常用里程碑','milestoneMaster',e.milestoneMaster)}<p class="help" id="milestone-summary"></p><details><summary>详细调节与里程管理</summary><div id="milestone-editor"></div></details><div id="milestone-notify">${toggle('里程碑当天提醒','milestoneOn',e.milestoneOn)}${toggle('里程碑提前 3 天提醒','milestoneAdvance',e.milestoneAdvance)}</div></div><hr>${field('写给这一天的话',`<textarea name="note" maxlength="5000" placeholder="想留住的细节……">${esc(e.note)}</textarea>`)}<p class="error" role="alert"></p>`,`${button(existing?'删除':'取消',existing?'delete':'cancel',existing?'danger':'')}<button class="primary" type="submit">保存</button>`);
-  const box=document.createElement('section');box.className='pickScene';$('.modal-body',d).insertBefore(box,$('.modal-body',d).children[1]);scenePicker(box,e.cardStyle,()=>{});if(state.customTags?.length){box.insertAdjacentHTML('afterend',field('标签','<select name=tag><option value="">无</option>'+state.customTags.map(t=>'<option '+(t===e.tag?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'))}
+  const box=document.createElement('section');box.className='pickScene';$('.modal-body',d).insertBefore(box,$('.modal-body',d).children[1]);const preview=document.createElement('div');
+  box.before(preview);
+  const showImage=()=>{preview.innerHTML=withScene(e.cardStyle).photo?card(e,e.cardStyle):''};
+  scenePicker(box,e.cardStyle,showImage);showImage();if(state.customTags?.length){box.insertAdjacentHTML('afterend',field('标签','<select name=tag><option value="">无</option>'+state.customTags.map(t=>'<option '+(t===e.tag?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'))}
   const form=$('form',d);let lunarChoice=e.calendar==='lunar'?clone(e.lunar):null;
   const showCalendar=()=>{const isLunar=form.elements.calendar.value==='lunar',container=$('#lunar-fields',d);form.elements.date.closest('.field').classList.toggle('hide',isLunar);form.elements.date.required=!isLunar;form.elements.date.disabled=isLunar;container.innerHTML='';if(isLunar){try{lunarChoice??=fromSolar(form.elements.date.value);}catch(err){form.elements.calendar.value='solar';toast(err.message);return showCalendar();}const draw=()=>{const rows=months(lunarChoice.year);let selected=rows.find(r=>r.month===lunarChoice.month&&r.leap===lunarChoice.leap)||rows.find(r=>r.month===lunarChoice.month&&!r.leap)||rows[0];lunarChoice={...lunarChoice,month:selected.month,leap:selected.leap,day:Math.min(lunarChoice.day,selected.days)};container.innerHTML=`${field('农历年份',`<input name="lunarYear" type="number" min="1900" max="2199" value="${lunarChoice.year}" required>`)}<div class="grid2">${field('农历月份',`<select name="lunarMonth">${rows.map((r,i)=>`<option value="${i}" ${r===selected?'selected':''}>${r.leap?'闰':''}${MONTH_NAMES[r.month-1]}</option>`).join('')}</select>`)}${field('农历日',`<select name="lunarDay">${Array.from({length:selected.days},(_,i)=>`<option value="${i+1}" ${lunarChoice.day===i+1?'selected':''}>${i+1} 日</option>`).join('')}</select>`)}</div>`;const update=()=>{form.elements.date.value=toSolar(lunarChoice);$('#calendar-hint',d).textContent='对应公历 '+form.elements.date.value+'。无对应闰月时按普通月，小月无三十时按廿九；累计天数按实际日期。';};update();form.elements.lunarYear.onchange=()=>{const y=+form.elements.lunarYear.value;if(!Number.isInteger(y)||y<1900||y>2199){form.elements.lunarYear.setCustomValidity('农历年份须为 1900—2199');return;}form.elements.lunarYear.setCustomValidity('');lunarChoice.year=y;draw();};form.elements.lunarMonth.onchange=()=>{const row=rows[+form.elements.lunarMonth.value];Object.assign(lunarChoice,{month:row.month,leap:row.leap});draw();};form.elements.lunarDay.onchange=()=>{lunarChoice.day=+form.elements.lunarDay.value;update();};};draw();}else $('#calendar-hint',d).textContent='默认按公历；切换历法保留同一天。';};
   form.elements.calendar.onchange=()=>{if(form.elements.calendar.value==='lunar')lunarChoice=null;showCalendar();};form.elements.date.onchange=()=>{lunarChoice=null;};showCalendar();
@@ -180,17 +183,17 @@ async function addJournalPhotos(d,n,draw){
 function chooseFile(accept,multiple=false){return new Promise(resolve=>{const input=document.createElement('input');input.type='file';input.multiple=multiple;input.accept=accept==='image/*'?'image/*,.heic,.heif,.avif':accept;input.hidden=true;document.body.append(input);input.onchange=()=>{resolve(multiple?[...input.files]:input.files?.[0]);input.remove();};input.oncancel=()=>{resolve(null);input.remove();};input.click();});}
 async function imageFromFile(file){if(file.size>35*1024*1024)throw Error('这张照片超过 35 MB，请先缩小后再选择');return loadImage(await originalFile(file));}
 async function cropPhoto(ratio,callback){
-  try{const file=await chooseFile('image/*');if(!file)return;const image=await imageFromFile(file);const d=sheet('把这一刻，放进画框','<p class="help">拖动取景 · 双指缩放，也可使用下方滑杆。</p><canvas class="crop-canvas" aria-label="拖动照片调整裁剪位置"></canvas>'+field('照片缩放','<input id="zoom" aria-label="照片缩放" type="range" min="1" max="4" value="1" step="0.01">')+field('照片虚化','<input id="blur" aria-label="照片虚化" type="range" min="0" max="12" value="0">'),`${button('取消','cancel')}${button('用这张照片','use','primary')}`);
-    const canvas=$('canvas',d);canvas.width=1000;canvas.height=Math.round(1000/ratio);const ctx=canvas.getContext('2d');let zoom=1,ox=0,oy=0,blur=0;const base=Math.max(canvas.width/image.width,canvas.height/image.height);
-    const draw=()=>{const w=image.width*base*zoom,h=image.height*base*zoom;ox=Math.max(-(w-canvas.width)/2,Math.min((w-canvas.width)/2,ox));oy=Math.max(-(h-canvas.height)/2,Math.min((h-canvas.height)/2,oy));ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,(canvas.width-w)/2+ox,(canvas.height-h)/2+oy,w,h);if(blur){const tiny=document.createElement('canvas');tiny.width=Math.max(12,Math.round(canvas.width/(blur*3+1)));tiny.height=Math.max(12,Math.round(canvas.height/(blur*3+1)));tiny.getContext('2d').drawImage(canvas,0,0,tiny.width,tiny.height);ctx.imageSmoothingEnabled=true;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(tiny,0,0,canvas.width,canvas.height);}};draw();
-    $('#zoom',d).oninput=ev=>{zoom=+ev.target.value;draw();};$('#blur',d).oninput=ev=>{blur=+ev.target.value;draw();};const pointers=new Map();let distance=0;
+  try{const file=await chooseFile('image/*');if(!file)return;const image=await imageFromFile(file);const d=sheet('把这一刻，放进画框','<p class="help">拖动取景 · 双指缩放，也可使用下方滑杆。</p><canvas class="crop-canvas" aria-label="拖动照片调整裁剪位置"></canvas>'+field('照片缩放','<input id="zoom" aria-label="照片缩放" type="range" min="1" max="4" value="1" step="0.01">'),`${button('取消','cancel')}${button('用这张照片','use','primary')}`);
+    const canvas=$('canvas',d);canvas.width=1000;canvas.height=Math.round(1000/ratio);const ctx=canvas.getContext('2d');let zoom=1,ox=0,oy=0;const base=Math.max(canvas.width/image.width,canvas.height/image.height);
+    const draw=()=>{const w=image.width*base*zoom,h=image.height*base*zoom;ox=Math.max(-(w-canvas.width)/2,Math.min((w-canvas.width)/2,ox));oy=Math.max(-(h-canvas.height)/2,Math.min((h-canvas.height)/2,oy));ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,(canvas.width-w)/2+ox,(canvas.height-h)/2+oy,w,h);};draw();
+    $('#zoom',d).oninput=ev=>{zoom=+ev.target.value;draw();};const pointers=new Map();let distance=0;
     canvas.onpointerdown=ev=>{canvas.setPointerCapture(ev.pointerId);pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});distance=0;};canvas.onpointermove=ev=>{if(!pointers.has(ev.pointerId))return;const previous=pointers.get(ev.pointerId);pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(pointers.size===1){const scale=canvas.width/canvas.getBoundingClientRect().width;ox+=(ev.clientX-previous.x)*scale;oy+=(ev.clientY-previous.y)*scale;}else{const [p,q]=[...pointers.values()];const next=Math.hypot(p.x-q.x,p.y-q.y);if(distance){zoom=Math.max(1,Math.min(4,zoom*next/distance));$('#zoom',d).value=zoom;}distance=next;}draw();};canvas.onpointerup=canvas.onpointercancel=ev=>{pointers.delete(ev.pointerId);distance=0;};
     bind(d,'cancel',()=>d.close());bind(d,'use',()=>{callback(canvas.toDataURL('image/jpeg',.88));d.close();});
   }catch(e){toast(e.message);}
 }
 function styleControls(container,style,ratio,changed){
-  const draw=()=>{container.innerHTML=`<h3 class="sheet-title">卡片排版</h3><div class="option-grid">${['心动横排','居中纪念','手帐票根'].map((name,i)=>`<button type="button" data-layout="${i}" class="${(+style.layout||0)===i?'selected':''}">${name}</button>`).join('')}</div><h3 class="sheet-title">底色</h3><div class="option-grid">${THEMES.map((name,i)=>`<button type="button" data-theme="${i}" class="${(+style.theme||0)===i?'selected':''}">${name}</button>`).join('')}</div><h3 class="sheet-title">可爱的表情</h3><div class="option-grid">${button('虎羊抱心','couple')}${button('小老虎','tiger')}${button('小羊','lamb')}</div><div style="margin-top:7px">${button('不显示表情','none','full')}</div><h3 class="sheet-title">或者，用我们的照片</h3>${button('＋ 系统相册 · 裁剪 / 缩放 / 虚化','photo','full')}${style.photo?`${field('高斯模糊 · 0 为清晰',`<input id="card-blur" aria-label="照片高斯模糊" type="range" min="0" max="30" value="${style.blur||0}"><output id="blur-value">${style.blur||0} / 30</output>`)}${field('照片遮罩 · 保持文字清晰',`<input id="shade" type="range" min="15" max="80" value="${style.shade||40}" aria-label="照片遮罩">`)}${button('移除照片，使用底色','remove-photo','full')}`:''}<p class="help">照片与心事只保存在这台设备；导出备份后可转移到另一部手机。</p>`;
-    const box=document.createElement('section');container.prepend(box);scenePicker(box,style,()=>{changed();draw()});container.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>{style.layout=+b.dataset.layout;changed();draw();});container.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{style.theme=+b.dataset.theme;changed();draw();});for(const who of ['couple','none'])bind(container,who,()=>{style.sticker=who;changed();draw();});for(const who of ['tiger','lamb'])bind(container,who,()=>chooseMood(who==='tiger',(style.sticker?.startsWith('pair:')?15+(Math.max(1,Math.min(4,style.stickerVariant||1))-1)*6:0)+ +(style.sticker?.split(':')[1]||0),(tiger,mood)=>{style.sticker=mood>=15?'pair:'+((mood-15)%6):`${tiger?'tiger':'lamb'}:${mood}`;style.stickerVariant=mood>=15?Math.floor((mood-15)/6)+1:1;changed();draw();}));bind(container,'photo',()=>cropPhoto(ratio,photo=>{delete style.scene;style.photo=photo;changed();draw();}));bind(container,'remove-photo',()=>{delete style.photo;delete style.scene;changed();draw();});const blur=$('#card-blur',container);if(blur)blur.oninput=()=>{style.blur=+blur.value;$('#blur-value',container).textContent=blur.value+' / 30';changed();};const shade=$('#shade',container);if(shade)shade.oninput=()=>{style.shade=+shade.value;changed();};
+  const draw=()=>{container.innerHTML=`<h3 class="sheet-title">卡片排版</h3><div class="option-grid">${['心动横排','居中纪念','手帐票根'].map((name,i)=>`<button type="button" data-layout="${i}" class="${(+style.layout||0)===i?'selected':''}">${name}</button>`).join('')}</div><h3 class="sheet-title">底色</h3><div class="option-grid">${THEMES.map((name,i)=>`<button type="button" data-theme="${i}" class="${(+style.theme||0)===i?'selected':''}">${name}</button>`).join('')}</div><h3 class="sheet-title">可爱的表情</h3><div class="option-grid">${button('虎羊抱心','couple')}${button('小老虎','tiger')}${button('小羊','lamb')}</div><div style="margin-top:7px">${button('不显示表情','none','full')}</div><section data-image-controls></section>`;
+    scenePicker($('[data-image-controls]',container),style,changed,ratio,false);container.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>{style.layout=+b.dataset.layout;changed();draw();});container.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{style.theme=+b.dataset.theme;changed();draw();});for(const who of ['couple','none'])bind(container,who,()=>{style.sticker=who;changed();draw();});for(const who of ['tiger','lamb'])bind(container,who,()=>chooseMood(who==='tiger',(style.sticker?.startsWith('pair:')?15+(Math.max(1,Math.min(4,style.stickerVariant||1))-1)*6:0)+ +(style.sticker?.split(':')[1]||0),(tiger,mood)=>{style.sticker=mood>=15?'pair:'+((mood-15)%6):`${tiger?'tiger':'lamb'}:${mood}`;style.stickerVariant=mood>=15?Math.floor((mood-15)/6)+1:1;changed();draw();}));
   };draw();
 }
 function editStyle(e){const style=clone(e.cardStyle||{}),d=sheet('定制纪念日卡片','<p class="help">首页与开启同步的纪念卡会一起更新。</p><div id="style-preview"></div><div id="style-controls"></div>',`${button('取消','cancel')}${button('保存卡片样式','save','primary')}`);d.classList.add('card-editor');const dock=document.createElement('div');dock.className='style-preview-dock';dock.append($('#style-preview',d));d.querySelector('form').insertBefore(dock,d.querySelector('.modal-body'));const draw=()=>$('#style-preview',d).innerHTML=card(e,style);draw();styleControls($('#style-controls',d),style,5/3,draw);bind(d,'cancel',()=>d.close());bind(d,'save',()=>act(s=>{const current=s.events.find(x=>x.id===e.id);if(!current)throw Error('这个日子已删除');current.cardStyle=style;},()=>{d.close();render();toast('纪念日卡片已更新');}));}
@@ -211,7 +214,7 @@ async function exportCard(e,style,square){style=withScene(style);
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function installHelp(){const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;const d=sheet('把恋爱手记放在主屏幕',`<div class="status">${standalone?'✓ 已从主屏幕打开':'当前在浏览器中打开'}<br>${navigator.onLine?'已联网':'当前离线'} · ${navigator.serviceWorker.controller?'离线程序已就绪':'首次打开请联网等待离线程序准备'}</div><ol class="install-help"><li>在 iPhone 的 <strong>Safari</strong> 打开本站。</li><li>轻点分享按钮，选择“添加到主屏幕”；如有“作为网页 App 打开”，请开启。</li><li>确认添加后，从桌面的爱心图标打开。</li></ol><p class="help">首次打开需联网，离线程序就绪后可在断网时记日子和日记。Safari 与主屏幕版可能使用独立存储，建议安装后再正式记录；切换前可导出备份。</p><p class="help">iPhone 桌面小组件需原生 App；提醒请在设置中导出日历。系统清理网站数据、移除网页 App 或更换手机可能丢失记录，请定期备份。</p><p class="help">iPhone 图标固定使用“心里的虎羊”。已安装的桌面图标不保证随程序自动刷新；换图标前先导出备份，再从 Safari 添加新的网页 App，确认数据已恢复后再处理旧入口。</p>${installPrompt?button('安装到这台设备','install','primary full'):''}`);bind(d,'install',async()=>{await installPrompt.prompt();installPrompt=null;d.close();});}
-function renderSettings(){const main=$('#main'),r=reminders(state);main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('我们的称呼',`<input id="names" maxlength="40" value="${esc(state.names||'ZYW♥CSX')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 ${r.length} 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.0.1<br>愿每一个普通日子，都有被爱的证据。</p>`;
+function renderSettings(){const main=$('#main'),r=reminders(state);main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('我们的称呼',`<input id="names" maxlength="40" value="${esc(state.names||'ZYW♥CSX')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 ${r.length} 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.0.2<br>愿每一个普通日子，都有被爱的证据。</p>`;
   if(workspaceHistory().length){const panel=document.createElement('section');panel.className='panel stack';panel.innerHTML='<h3>本机恢复记录</h3><p class="help">当前使用恢复后的手记。恢复前的本机资料仍保留，切换只用于核对或导出，不会自动合并两边内容。</p>'+button('查看恢复前的本机资料','previous-workspace');main.append(panel);bind(panel,'previous-workspace',()=>confirmAction('切换查看恢复前的资料？','两边数据均保留，不会自动合并。若旧资料仍不可读取，可在恢复页返回上次打开的手记。',previousWorkspace));}
   $('#anniversary-detail-style').value=state.anniversaryDetailStyle||'card';$('#anniversary-detail-style').onchange=ev=>act(s=>s.anniversaryDetailStyle=ev.target.value,()=>toast('详情样式已保存'));
   $('#appearance').value=state.appearance||'system';$('#appearance').onchange=ev=>act(s=>s.appearance=ev.target.value,render);bind(main,'save-names',()=>act(s=>s.names=$('#names').value.trim()||'ZYW♥CSX',()=>toast('已经记住啦')));bind(main,'install-help',installHelp);bind(main,'calendar',()=>{if(!r.length)return toast('请先编辑一个日子，开启日期或里程碑提醒');download(new Blob([calendar(state)],{type:'text/calendar;charset=utf-8'}),'恋爱手记提醒.ics');toast('日历文件已生成，请打开后导入系统日历');});bind(main,'backup',()=>{download(new Blob([JSON.stringify({format:'lovenotes-pwa',version:1,exported:new Date().toISOString(),data:state},null,2)],{type:'application/json'}),`恋爱手记备份-${today()}.json`);toast('请妥善保存备份，其中包含照片和日记');});bind(main,'restore',importBackup);bind(main,'milestones',manageDefaults);bind(main,'persist',async()=>{try{toast(await navigator.storage?.persist?.()?'已获得本机持久保存许可，仍建议定期备份':'浏览器暂未允许持久保存，请定期导出备份');}catch{toast('当前浏览器不提供持久保存，请定期备份');}});bind(main,'update',checkUpdate);
@@ -235,7 +238,11 @@ async function checkUpdate(){if(!registration)return toast('离线程序正在�
 function showUpdate(){if(document.querySelector('[data-update-dialog]'))return;const d=sheet('有新版手记可以使用','<p>先保存正在编辑的内容，再更新程序。本机记录会保留。</p>',`${button('稍后','later')}${button('立即更新','update-now','primary')}`);d.dataset.updateDialog='true';bind(d,'later',()=>d.close());bind(d,'update-now',()=>{refreshOnUpdate=true;registration.waiting?.postMessage('ACTIVATE_UPDATE');d.close();});}
 async function prepareOffline(){if(window.LoveNative)return;
   if(registration)return;
-    if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data?.type==='SHARED_CHANGED'&&ev.data.recipient===cloud?.session?.user.id){armLiveSync(true,true);pullPair(true,true);}if(ev.data?.type==='OPEN_DUO'&&cloud?.session){pullPair(true,true);return}if(ev.data?.type==='OPEN_SHARED'&&cloud?.session){extra='';page='notes';cloudUi.openShared();render();scrollPage(0);armLiveSync(true,true);}});const controlled=!!navigator.serviceWorker.controller;let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;if(controlled||refreshOnUpdate){refreshing=true;location.reload();}else toast('离线程序已准备好，可添加到主屏幕使用');});registration=await navigator.serviceWorker.register('./sw.js',{scope:'./'});cloud?.renewPush();if(registration.waiting&&controlled)showUpdate();registration.addEventListener('updatefound',()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&controlled)showUpdate();});});}
+    if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data?.type==='SHARED_CHANGED'&&ev.data.recipient===cloud?.session?.user.id){armLiveSync(true,true);pullPair(true,true);}if(cloudUi&&cloud?.session&&['OPEN_TARGET','OPEN_DUO','OPEN_SHARED'].includes(ev.data?.type)){
+ const target=ev.data.target||(ev.data.type==='OPEN_DUO'?'moods':'shared');
+ if(!$('dialog[open]')){openTarget(target);render();scrollPage(0)}
+ armLiveSync(true,true);pullPair(true,true);
+}});const controlled=!!navigator.serviceWorker.controller;let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;if(controlled||refreshOnUpdate){refreshing=true;location.reload();}else toast('离线程序已准备好，可添加到主屏幕使用');});registration=await navigator.serviceWorker.register('./sw.js',{scope:'./'});cloud?.renewPush();if(registration.waiting&&controlled)showUpdate();registration.addEventListener('updatefound',()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&controlled)showUpdate();});});}
 }
 async function exportRecovery(){try{if(!storage)throw Error('浏览器数据库尚不可访问，请保留当前站点数据');const data=await storage.exportReadable();download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'本机恢复副本-'+today()+'.json');toast('已导出可读取内容；不含登录令牌，请妥善保存');}catch(e){toast(e.message);}}
 function paintStorageNotice(){
@@ -251,7 +258,12 @@ function showStartupProblem(error){
   bind(document,'fresh-cloud',()=>confirmAction('保留原资料并重新登录恢复？','将建立独立的本机恢复空间，原资料保留。重新登录后可下载已上传的内容；未上传的旧纪录或待发内容不会自动合并，也不能保证找回。建议先导出可读取部分及手机完整备份。',freshCloudRecovery));bind(document,'previous-workspace',previousWorkspace);
 }
 async function boot(){
-  try{await prepareOffline().catch(()=>{});db=await openDb();await rememberWorkspace(db.name).catch(()=>{});storage=new ResilientStorage(db);state=await readDb();state.events||=[];state.notes||=[];await loadArt();await loadEmojiCatalog();cloud=await new CloudJournal(db,updateCloudView).load();await nativeStart();cloud.calendar=new CalendarSync(cloud,()=>state,async next=>{validate(next);const savedPage=page,saved=page==='home'?captureCalendarReading():{y:readingRoot()?.scrollTop||0};await commit(next);if(page!=='notes'&&page===savedPage){if(page==='home'){const sorting=$('#event-list.sorting');if(sorting)sorting.addEventListener('orderend',()=>{if(sorting.isConnected){const pos=readingRoot().scrollTop;renderHome();scrollPage(pos)}},{once:true});else{renderHome();restoreCalendarReading(saved);}}else{render();scrollPage(saved.y);}}});cloudUi=cloudInterface({cloud,syncPair:()=>pullPair(true,true),accountChanged:()=>{render();pullPair(true,true)},avatar,foldAll:()=>!!state.journalCollapsed,collapseAll:collapseNotes,captureReading,restoreReading,scrollTop:()=>readingRoot()?.scrollTop||0,scrollTo:scrollPage,sheet,button,field,esc,pet,MOODS,chooseMood,chooseFile,imageFromFile,originalFile,addJournalPhotos,gallery:(photos,index)=>openPhotoGallery(sheet,photos,index),toast,today,localNotes:()=>state.notes,refresh:refreshNotes,confirm:confirmAction,exportCloud:data=>{download(new Blob([JSON.stringify({format:'lovenotes-cloud-readable-backup',version:1,data},null,2)],{type:'application/json'}),'云端日记缓存备份-'+today()+'.json');toast('备份包含私人内容，请妥善保存；不含登录令牌');}});watchedUser=cloud.session?.user.id;if(me()){try{pair=await idbPair(me())}catch{}}pullPair(true).catch(()=>{});if(new URL(location.href).searchParams.has('shared')&&cloud.session){page='notes';cloudUi.openShared();}render();cloud.renewPush();armLiveSync(true,true);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>applyTheme());
+  try{await prepareOffline().catch(()=>{});db=await openDb();await rememberWorkspace(db.name).catch(()=>{});storage=new ResilientStorage(db);state=await readDb();state.events||=[];state.notes||=[];await loadArt();await loadEmojiCatalog();cloud=await new CloudJournal(db,updateCloudView).load();await nativeStart();cloud.calendar=new CalendarSync(cloud,()=>state,async next=>{validate(next);const savedPage=page,saved=page==='home'?captureCalendarReading():{y:readingRoot()?.scrollTop||0};await commit(next);if(page!=='notes'&&page===savedPage){if(page==='home'){const sorting=$('#event-list.sorting');if(sorting)sorting.addEventListener('orderend',()=>{if(sorting.isConnected){const pos=readingRoot().scrollTop;renderHome();scrollPage(pos)}},{once:true});else{renderHome();restoreCalendarReading(saved);}}else{render();scrollPage(saved.y);}}});cloudUi=cloudInterface({cloud,refreshAll,accountChanged:()=>{render();pullPair(true,true)},avatar,foldAll:()=>!!state.journalCollapsed,collapseAll:collapseNotes,captureReading,restoreReading,scrollTop:()=>readingRoot()?.scrollTop||0,scrollTo:scrollPage,sheet,button,field,esc,pet,MOODS,chooseMood,chooseFile,imageFromFile,originalFile,addJournalPhotos,gallery:(photos,index)=>openPhotoGallery(sheet,photos,index),toast,today,localNotes:()=>state.notes,refresh:refreshNotes,confirm:confirmAction,exportCloud:data=>{download(new Blob([JSON.stringify({format:'lovenotes-cloud-readable-backup',version:1,data},null,2)],{type:'application/json'}),'云端日记缓存备份-'+today()+'.json');toast('备份包含私人内容，请妥善保存；不含登录令牌');}});watchedUser=cloud.session?.user.id;if(me()){try{pair=await idbPair(me())}catch{}}pullPair(true).catch(()=>{});const url=new URL(location.href);
+ if(url.searchParams.has('target')||url.searchParams.has('shared')){
+  if(cloud.session)openTarget(url.searchParams.get('target')||'shared');
+  url.searchParams.delete('target');url.searchParams.delete('shared');history.replaceState(null,'',url);
+ }
+ render();installPullSync();cloud.renewPush();armLiveSync(true,true);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>applyTheme());
 
   }catch(e){showStartupProblem(e);}
 }
@@ -302,7 +314,7 @@ function duoRequest(action){
   const base=pair?.rev||0;
   let cursor=base,more=false,changes=[];
   do{
-   const data=await cloud.request('/api/duo?rev='+cursor,action?'POST':'GET',action);
+   const data=await cloud.request('/api/duo?palette=1&rev='+cursor,action?'POST':'GET',action);
    if(owner!==me())throw Error('账号已切换');
    action=undefined;
    if(!data.changes||data.rev<cursor||data.more&&data.rev===cursor)throw Error('同步服务版本不匹配');
@@ -377,36 +389,52 @@ function editMood(date){
  const input=$('input',d);input.oninput=()=>{if(!input.matches(':focus')||!input.composing)input.value=Array.from(input.value).slice(0,7).join('');$('#len',d).textContent=Array.from(input.value).length+' / 7'};input.oncompositionstart=()=>input.composing=true;input.oncompositionend=()=>{input.composing=false;input.oninput()};input.oninput()
 }
 const mapSwatches=[['冰川蓝','#5589b9'],['暖蜂蜜','#e5b54e'],['玫瑰粉','#db7892'],['靛青','#596ab2'],['雾紫','#9584cb'],['杏橙','#db8853'],['孔雀青','#30889a']];
-const mapDefaults=mapSwatches.slice(0,3).map(x=>x[1]);
-const mapNames=['ZYW','CSX','共同'];
-function tripColors(){
- let values=pair?.prefs?.tripColors;
- if(!me())try{values=JSON.parse(localStorage.getItem('guestTripColors'))}catch{}
- return mapDefaults.map((fallback,i)=>/^#[0-9a-f]{6}$/i.test(values?.[i])?values[i]:fallback)
+const mapNames=['ZYW','CSX','都去过','一起去过'];
+function paletteData(){
+ return pair?.palette?.shared||{version:0,slots:[...mapSwatches.slice(0,3),['同行','#8364bd'],...mapSwatches].map(([,color])=>({color}))}
 }
-function editTripColors(){
- let colors=tripColors();
- const d=form('环游中国配色',mapNames.map((name,i)=>'<section class="regionColors"><label class="row between">'+name+'<input type="color" aria-label="'+name+' 自定义颜色"></label><div class="palette" role="group" aria-label="'+name+' 预设色">'+mapSwatches.map(([title,c])=>'<button type="button" data-shade="'+c+'" style="--swatch:'+c+'" title="'+title+'" aria-label="'+title+'"></button>').join('')+'</div></section>').join('')+button('恢复默认配色','restoreMap','plain'),async()=>{
-  if(me())await send({op:'prefs',patch:{tripColors:colors.slice()}},d);
-  else{localStorage.setItem('guestTripColors',JSON.stringify(colors));d.close();render()}
- });
- const sections=[...d.querySelectorAll('.regionColors')];
- function refresh(){
-  sections.forEach((el,i)=>{
-   el.querySelector('input').value=colors[i];
-   el.querySelectorAll('[data-shade]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shade===colors[i])))
+function tripColors(){return paletteData().slots.slice(0,4).map(x=>x.color)}
+function colorEditor(title,initial,apply,label='保存',presets=[]){
+ const d=form(title,'<div class=colorSample></div><div class="palette chooser">'+presets.map((x,i)=>button('','p'+i,'tone')).join('')+'</div><label class=field>HEX<input id=hex maxlength=7 autocomplete=off></label>'+['R','G','B'].map((n,i)=>'<label class=channel>'+n+'<input type=range min=0 max=255><input aria-label="'+n+'" type=number min=0 max=255 required></label>').join(''),async()=>{
+  if(!/^#?[a-f0-9]{6}$/i.test(hex.value))return toast('请输入六位颜色码');
+  await apply(value,d)
+ },label);
+ const hex=$('#hex',d),channels=[...d.querySelectorAll('.channel')];
+ let value;
+ function set(color,source){
+  value=color.toLowerCase();if(source!==hex)hex.value=value.toUpperCase();
+  $('.colorSample',d).style.background=value;
+  channels.forEach((el,i)=>el.querySelectorAll('input').forEach(x=>{if(source!==x)x.value=parseInt(value.slice(1+i*2,3+i*2),16)}))
+ }
+ hex.oninput=()=>{if(/^#?[a-f0-9]{6}$/i.test(hex.value))set('#'+hex.value.replace('#',''),hex)};
+ channels.forEach((el,i)=>el.querySelectorAll('input').forEach(x=>x.oninput=()=>{
+  if(x.value===''||!x.validity.valid)return;
+  set(value.slice(0,1+i*2)+Number(x.value).toString(16).padStart(2,'0')+value.slice(3+i*2),x)
+ }));
+ presets.forEach(({color},i)=>{let b=$('[data-act=p'+i+']',d);b.style.background=color;b.ariaLabel=color;b.onclick=()=>set(color)});
+ set(initial)
+}
+async function editTripColors(){
+ if(!me())return openLogin();
+ if(!pair?.palette?.shared)await pullPair(false,true);
+ if(!pair?.palette?.shared)return toast('共享配色未加载，请稍后同步');
+ const {slots,version}=paletteData();
+ const title=i=>i<4?mapNames[i]:mapSwatches[i-4][0];
+ const chip=(x,i)=>button('<i style="background:'+x.color+'">'+(x.owner?'<b>'+x.owner[0]+'</b>':'')+'</i><span>'+title(i)+'</span>','shade'+i,'paint');
+ const requests=slots.map((x,i)=>x.pending?'<article class=review><strong>'+title(i)+' · '+(me()==='CSX'?'ZYW 申请修改':'等待 CSX 审核')+'</strong><div class=compare><span style="background:'+x.color+'"></span>→<span style="background:'+x.pending+'"></span></div><small>'+x.color+' → '+x.pending+'</small>'+(me()==='CSX'?'<div class="filters mapTabs">'+button('保留原色','no'+i)+button('通过','yes'+i,'primary')+'</div>':'')+'</article>':'').join('');
+ const d=sheet('环游中国配色',requests+'<h3>地图颜色</h3><div class=paintGrid>'+slots.slice(0,4).map(chip).join('')+'</div><h3>共享色板</h3><div class=paintGrid>'+slots.slice(4).map((x,i)=>chip(x,i+4)).join('')+'</div><p class=help>轻点色块修改 · 角标是最后修改人</p>');
+ slots.forEach((x,index)=>{
+  const request=me()==='ZYW'&&x.owner==='CSX';
+  bind(d,'shade'+index,()=>colorEditor(title(index),x.color,async(color,editor)=>{
+   if(color===x.color)return editor.close();
+   if(index<4&&tripColors().includes(color))return toast('四种地图颜色需要不同');
+   await send({op:'palette',index,version,color},editor);
+   if(!editor.open){d.close();editTripColors()}
+  },request?'提交给 CSX 审核':'保存',index<4?slots.slice(4):[]));
+  for(const approve of [true,false])bind(d,(approve?'yes':'no')+index,async()=>{
+   await send({op:'review',approve,index,version},d);if(!d.open)editTripColors()
   })
- }
- function pick(i,c){
-  const other=colors.indexOf(c);
-  if(other!==-1)colors[other]=colors[i];
-  colors[i]=c;refresh()
- }
- sections.forEach((el,i)=>{
-  el.querySelector('input').onchange=e=>pick(i,e.target.value);
-  el.querySelectorAll('[data-shade]').forEach(b=>b.onclick=()=>pick(i,b.dataset.shade))
- });
- bind(d,'restoreMap',()=>{colors=mapDefaults.slice();refresh()});refresh()
+ })
 }
 function editAvatar(){
   const portraits=Array.from({length:6},(_,i)=>'./assets/portrait'+i+'.jpg');
@@ -427,8 +455,8 @@ function preferences(){
  bind(m,'avatar',editAvatar);
  if(window.LoveNative){
   let install=m.querySelector('[data-act=install-help]')?.closest('.panel');
-  if(install){install.innerHTML=button('更换桌面图标','native-icons','full');bind(install,'native-icons',()=>LoveNative.icons())}
-  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.0.1','Android 2.0.1')
+  if(install){install.innerHTML=button('更换桌面图标','native-icons','full');bind(install,'native-icons',showIcons)}
+  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.0.2','Android 2.0.2')
  }
 }
 function renderNotes(){
@@ -464,30 +492,45 @@ function renderNotes(){
  }
 }
 let cities=[],visits=[],features=[],cityAreas=[];
+
+let sharedCities=false;
+function travelState(i){
+ const v=pair?.visits?.[features[i].properties.adcode],votes=v?.votes||{};
+ return !v?.ZYW||!v.CSX?'':votes.ZYW==='together'&&votes.CSX==='together'?'一起去过':!votes[me()]?'待确认':!votes[people.find(u=>u!==me())]?'等对方确认':'分别去过'
+}
+function cityLists(m){
+ const pending=cities.filter((_,i)=>travelState(i)==='待确认').length;
+ const panel=$('#cityPanel',m);
+ panel.innerHTML='<div class="filters mapTabs">'+button('我的足迹','mine',sharedCities?'':'selected')+button('我们的足迹'+(pending?'<b class="countDot">'+pending+'</b>':''),'ours',sharedCities?'selected':'')+'</div>';
+ const indices=cities.map((_,i)=>i).filter(i=>sharedCities?travelState(i):visits[i][people.indexOf(me())]).sort((a,b)=>Number(travelState(b)==='待确认')-Number(travelState(a)==='待确认'));
+ panel.insertAdjacentHTML('beforeend',indices.map(i=>button(esc(cities[i])+'<small>'+travelState(i)+'</small>'+ic('right'),'city'+i,'duoLink')).join('')||'<p class=help>还没有点亮的城市</p>');
+ indices.forEach(i=>bind(panel,'city'+i,()=>focusCity(i)));
+ ['mine','ours'].forEach((key,i)=>bind(panel,key,()=>{sharedCities=!!i;cityLists(m)}))
+}
 async function showMap(){
  const m=mainEl(),t=mapMode,places=pair?.places||[];
  m.innerHTML='<div class="filters mapTabs">'+['一起走过','环游中国'].map((n,i)=>button(n,'map'+i,i===t?'selected':'')).join('')+'</div>';
  for(let i=0;i<2;i++)bind(m,'map'+i,()=>{mapMode=i;render()});
  if(!me())m.insertAdjacentHTML('beforeend',button('登录后记录足迹','login','full'));bind(m,'login',openLogin);
  if(t&&!geo){try{geo=await (await fetch('./vendor/maps/cities.json')).json()}catch{return toast('城市边界未能加载')}if(!m.isConnected)return;features=geo.features.filter(f=>f.properties.name);features.forEach((f,i)=>f.properties.i=i);cities=features.map(f=>f.properties.name)}
- visits=features.map(f=>people.map(u=>pair?.visits[f.properties.adcode]?.[u]));
+ visits=features.map((f,i)=>Object.assign(people.map(u=>pair?.visits?.[f.properties.adcode]?.[u]),{i}));
  if(t)m.insertAdjacentHTML('beforeend','<div class="panel stats">'+['共同点亮','ZYW 去过','CSX 去过'].map((s,i)=>'<div><small>'+s+'</small><h3>'+visits.filter(v=>i?v[i-1]:v.every(Boolean)).length+' 座</h3></div>').join('')+'</div>');
  m.insertAdjacentHTML('beforeend','<div id=atlas></div>');
  let map=atlas=L.map('atlas',{zoomSnap:.1,minZoom:2,maxZoom:t?11:18,attributionControl:false});L.control.attribution({prefix:false}).addTo(map);
  if(t){
- const colors=tripColors(),visitColor=v=>colors[v.every(Boolean)?2:v[0]?0:1];
- const legend=[2,0,1].map(i=>'<span><i style="background:'+colors[i]+'"></i>'+mapNames[i]+'</span>').join('');
- m.insertAdjacentHTML('beforeend','<div class="row between keys">'+legend+button('回全国','reset','plain')+'</div><div class="row between"><h2>点亮的城市</h2>'+button('找城市','find','plain')+'</div>'+cities.map((n,i)=>visits[i].every(Boolean)?button(esc(n)+ic('right'),'city'+i,'duoLink'):'').join(''));
+ const colors=tripColors(),visitColor=v=>colors[v.every(Boolean)?travelState(v.i)==='一起去过'?3:2:v[0]?0:1];
+ const legend=[0,1,2,3].map(i=>'<span><i style="background:'+colors[i]+'"></i>'+mapNames[i]+'</span>').join('');
+ m.insertAdjacentHTML('beforeend','<div class="row between keys">'+legend+button('回全国','reset','plain')+'</div><div class="row between"><h2>点亮的城市</h2>'+button('找城市','find','plain')+'</div><section id=cityPanel></section>');
+ cityLists(m);
  const national=()=>map.fitBounds([[3,73],[54,136]],{padding:[6,6]});national();bind(m,'reset',national);bind(m,'find',findCity);fab('打卡',findCity);
- cities.forEach((n,i)=>{if(visits[i].every(Boolean))bind(m,'city'+i,()=>focusCity(i))});
  cityAreas=[];L.geoJSON(geo,{attribution:'行政区划 · DataV Atlas',style:f=>{let v=visits[f.properties.i],c=!v?'#999':v.some(Boolean)?visitColor(v):document.documentElement.dataset.theme==='light'?'#dddce6':'#4a5064';return {color:document.documentElement.dataset.theme==='light'?'#fff':'#292e3d',weight:.55,fillColor:c,fillOpacity:1}},onEachFeature:(f,l)=>{let i=f.properties.i;if(i==null)return;cityAreas[i]=l;l.on('click',()=>city(i))}}).addTo(map);national();
 let labels=L.layerGroup().addTo(map);function refresh(){labels.clearLayers();let z=map.getZoom();cityAreas.forEach((l,i)=>{let c=l.getBounds().getCenter(),v=visits[i];if(!map.getBounds().contains(c))return;if(z<6&&!v.some(Boolean))return;let label=z>6.7||z>5&&v.some(Boolean);if(!label&&!v.some(Boolean))return;L.marker(c,{interactive:false,icon:L.divIcon({className:'stamp',iconSize:[70,18],html:label?'<b>'+cities[i]+'</b>':'<i style="background:'+visitColor(v)+'"></i>'})}).addTo(labels)})}map.on('moveend',refresh);refresh()
 
  }else{
- map.setView([30.25,120.15],14);mapTools(m,map,places);
+ map.setView([34.38116,108.97183],15);const point=mapTools(m,map,places);
  try{L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty',interactive:false}).addTo(map)}catch{toast('街道底图无法加载，仍可浏览足迹')}
  places.forEach((p,i)=>L.marker(p.coords,{icon:L.divIcon({className:'spot',iconSize:[104,34],iconAnchor:[52,34],html:'<b>♥ '+esc(p.name)+'</b>'})}).on('click',()=>place(p)).addTo(map));
- map.on('click',e=>newPlace([e.latlng.lat,e.latlng.lng]));fab('足迹',()=>{let c=map.getCenter();newPlace([c.lat,c.lng])});
+ map.on('click',e=>point([e.latlng.lat,e.latlng.lng],'地图选点',true));fab('足迹',()=>point.locate());
  m.insertAdjacentHTML('beforeend','<div class="row between"><h2>足迹手记</h2>'+button('全部地点','all','plain')+'</div>'+places.map((p,i)=>'<article class="panel footprint">'+footContent(p,i)+'</article>').join(''));
  places.forEach((p,i)=>wireFoot(m,p,i));
  bind(m,'all',()=>{if(places.length)map.fitBounds(places.map(p=>p.coords),{padding:[36,36],maxZoom:15})});places.forEach((p,i)=>bind(m,'place'+i,()=>{map.setView(p.coords,16);place(p)}))
@@ -500,16 +543,19 @@ function city(i){
  if(!me())return openLogin();
  const code=String(features[i].properties.adcode),mine=visits[i][people.indexOf(me())];
  let date='';
+ const votes=pair.visits[code]?.votes||{};
  const d=form(cities[i],people.map((u,j)=>'<div class="row moodDetail">'+avatar(u)+u+' '+(visits[i][j]?.join('、')||(visits[i][j]?'去过':'未打卡'))+'</div>').join('')+
+  (travelState(i)?'<h3>那次是一起去的吗？</h3><p class=help>'+travelState(i)+'</p><div class="filters mapTabs">'+['一起去的','分开去的'].map((n,k)=>button(n,'vote'+k,votes[me()]===['together','apart'][k]?'selected':'')).join('')+'</div>':'')+
   button('＋ 添加到访日期（选填）','visitDate','full')+
   (mine?button('撤销我的打卡','undo','plain'):''),
   (_,dialog)=>send({op:'visit',code,...(date?{date}:{})},dialog),'我去过');
+ ['together','apart'].forEach((choice,k)=>bind(d,'vote'+k,()=>send({op:'travel',code,choice},d)));
  bind(d,'visitDate',()=>chooseDate(sheet,{value:date,clear:true,onPick:value=>{
   date=value||'';
   $('[data-act=visitDate]',d).textContent=date?'到访日期 · '+date:'＋ 添加到访日期（选填）';
   $('.modal-foot .primary',d).textContent=date&&mine?'添加日期':'我去过';
  }}));
- bind(d,'undo',()=>{if(confirm('撤销自己在这座城市的打卡及全部到访日期？'))send({op:'visit',code,remove:true},d)})
+ bind(d,'undo',()=>{confirmAction('撤销打卡？','会同时移除到访日期和同行确认。',()=>send({op:'visit',code,remove:true},d))})
 
 }
 function footContent(p,i,detail=false){
@@ -649,13 +695,14 @@ function place(p,focus=false){
 }
 
 function withScene(style={}){return !style.photo&&[0,1,2,4,5].includes(style.scene)?{...style,photo:'./assets/sample'+style.scene+'.jpg'}:style}
-function scenePicker(box,style,onchange){
+function scenePicker(box,style,onchange,ratio=5/3,showColors=true){
  function draw(){
- box.innerHTML='<h3 class=sheet-title>卡片背景</h3><div class=sceneGrid>'+[[5,'星空'],[0,'湖畔'],[1,'山谷'],[4,'落日'],[2,'远行']].map(([i,n])=>button('<img src="./assets/sample'+i+'.jpg">'+n,'scene'+i,style.scene===i&&!style.photo?'chosen':'')).join('')+button('上传照片','pic',style.photo?'chosen':'')+'</div><div class=swatches>'+COLORS.map((c,i)=>'<button type=button data-swatch="'+i+'" aria-label="'+THEMES[i]+'" style="background:'+c+'" class="'+(!withScene(style).photo&&(style.theme||0)===i?'chosen':'')+'"></button>').join('')+'</div>';
+ box.innerHTML='<h3 class=sheet-title>背景图片</h3><div class=sceneGrid>'+[[5,'星空'],[0,'湖畔'],[1,'山谷'],[4,'落日'],[2,'远行']].map(([i,n])=>button('<img src="./assets/sample'+i+'.jpg">'+n,'scene'+i,style.scene===i&&!style.photo?'chosen':'')).join('')+button(style.photo?'更换照片':'选择照片','pic',style.photo?'chosen':'')+ '</div>'+(withScene(style).photo?`${field('高斯模糊 · 0 为清晰',`<input id="card-blur" aria-label="照片高斯模糊" type="range" min="0" max="30" value="${style.blur||0}"><output id="blur-value">${style.blur||0} / 30</output>`)}${field('照片遮罩 · 保持文字清晰',`<input id="shade" type="range" min="15" max="80" value="${style.shade||40}" aria-label="照片遮罩">`)}${button('移除图片，使用底色','remove-photo','full')}`:'')+(showColors?'<h3 class=sheet-title>底色</h3><div class=swatches>'+COLORS.map((c,i)=>'<button type=button data-swatch="'+i+'" aria-label="'+THEMES[i]+'" style="background:'+c+'" class="'+((style.theme||0)===i?'chosen':'')+'"></button>').join('')+'</div>':'');
  const update=()=>{draw();onchange()};
- for(let i of [0,1,2,4,5])bind(box,'scene'+i,()=>{delete style.photo;style.scene=i;update()});
- bind(box,'pic',()=>cropPhoto(5/3,photo=>{delete style.scene;style.photo=photo;update()}));
- box.querySelectorAll('[data-swatch]').forEach(b=>b.onclick=()=>{delete style.photo;delete style.scene;style.theme=+b.dataset.swatch;update()})
+ bind(box,'remove-photo',()=>{delete style.photo;delete style.scene;delete style.photoRef;update();});const blur=$('#card-blur',box);if(blur)blur.oninput=()=>{style.blur=+blur.value;$('#blur-value',box).textContent=blur.value+' / 30';onchange();};const shade=$('#shade',box);if(shade)shade.oninput=()=>{style.shade=+shade.value;onchange();};
+ for(let i of [0,1,2,4,5])bind(box,'scene'+i,()=>{delete style.photo;delete style.photoRef;style.scene=i;update()});
+ bind(box,'pic',()=>cropPhoto(ratio,photo=>{delete style.scene;delete style.photoRef;style.photo=photo;update()}));
+ box.querySelectorAll('[data-swatch]').forEach(b=>b.onclick=()=>{style.theme=+b.dataset.swatch;update()})
  }draw()
 }
 const prefKeys=['names','appearance','customTags','anniversaryDetailStyle','milestoneLibrary','widgetDefault'];
@@ -695,7 +742,11 @@ async function receive(v){
  let next={...state},changed=false;for(let k of prefKeys)if(k in prefs&&JSON.stringify(state[k])!==JSON.stringify(prefs[k])){next[k]=prefs[k];changed=true}
  if(changed){await storage.write('root',clone(next));state=next;widgets();applyTheme()}
  }
- if(id===me()&&(!pair||pair.rev<v.rev)){pair=v.partial?{...pair,...v}:v;await idbPair(id,pair).catch(()=>{})}
+ if(id===me()&&(!pair||pair.rev<v.rev)){
+ const joined=Object.entries(v.visits||{}).filter(([code,x])=>x?.ZYW&&x.CSX&&!x.votes?.[id]&&!(pair?.visits?.[code]?.ZYW&&pair.visits[code].CSX));
+ if(joined.length){sharedCities=true;setTimeout(()=>toast('新点亮 '+joined.length+' 座共同城市，去「我们的足迹」确认是否同行'),350)}
+ if(id==='CSX'&&v.palette?.shared?.slots.some((x,i)=>x.pending&&pair?.palette?.shared?.slots[i]?.pending!==x.pending))setTimeout(()=>toast('ZYW 申请改色，请到设置 · 环游中国配色审核'),400);
+ pair=v.partial?{...pair,...v}:v;await idbPair(id,pair).catch(()=>{})}
 }
 
 
@@ -719,9 +770,9 @@ function drawWishes(m){
  a.className='panel task'+(complete?' achieved':'');
  a.innerHTML=button(checked?'✓':'','done','tick'+(checked?' ticked':''))+'<div class="grow"><strong>'+esc(w.name)+'</strong><div class="taskMeta">'+avatar(w.owner)+esc(w.owner)+'<span>·</span>'+esc(desc)+(w.locks.length?ic('lock'):'')+'</div></div>'+button('•••','more','plain');
  let b=$('[data-act=done]',a);b.setAttribute('aria-label',checked?'撤销我的确认':'确认完成');b.setAttribute('aria-pressed',checked);
- b.onclick=()=>{if(!checked||confirm('撤销我的完成确认？'))send({op:'done',id:w.id,checked:!checked})};
+ b.onclick=()=>{const act=()=>send({op:'done',id:w.id,checked:!checked});checked?confirmAction('撤销完成确认？','心愿将回到未完成列表。',act):act()};
  bind(a,'more',()=>{let d=sheet('心愿详情','<h3>'+esc(w.name)+'</h3>'+people.map(u=>'<p>'+avatar(u)+' '+u+'　'+(w.done.includes(u)?'已确认':'待确认')+(w.locks.includes(u)?' · 已锁定':'')+'</p>').join('')+button(locked?'解除我的锁':'锁定心愿','lock','full')+(w.owner===me()&&!w.locks.length?button('删除心愿','del','plain full'):''));
- bind(d,'lock',()=>send({op:'locks',id:w.id,checked:!locked},d));bind(d,'del',()=>{if(confirm('删除这条心愿？'))send({op:'delete',id:w.id},d)})});m.append(a)
+ bind(d,'lock',()=>send({op:'locks',id:w.id,checked:!locked},d));bind(d,'del',()=>{confirmAction('删除这条心愿？','删除后无法恢复。',()=>send({op:'delete',id:w.id},d))})});m.append(a)
  }
 }
 async function mapNotice(reason,message){
@@ -729,7 +780,7 @@ async function mapNotice(reason,message){
  if(Date.now()-Number(localStorage.getItem(key)||0)<86400000)return;
  localStorage.setItem(key,String(Date.now()));
  const text=message+'，已切换到免费搜索。';
- if(window.LoveNative)return LoveNative.notice(text);
+ if(window.LoveNative)return sheet('足迹地图',esc(text));
  if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker){
   try{const reg=await navigator.serviceWorker.getRegistration();if(reg){await reg.showNotification('足迹地图',{body:text,tag:'map-fallback'});return}}catch{}
  }
@@ -738,21 +789,31 @@ async function mapNotice(reason,message){
 function mapTools(m,map,places){
  const area=document.createElement('div');area.className='mapTools';area.innerHTML=button(ic('search')+' 搜索地点或足迹','lookup','grow')+button('◎ 当前位置','gps');$('#atlas',m).before(area);
  let marker;
- function point(coords,name){
+ function point(coords,name,picked=false){
   if(!m.isConnected)return;
-  marker?.remove();map.setView(coords,16);scrollPage(0);
+  seq++;marker?.remove();map.setView(coords,picked?map.getZoom():16);scrollPage(0);
   const action=button('＋ 标记这里','pin','primary');
   marker=L.marker(coords,{icon:L.divIcon({className:'chosenPin',html:'<i></i>',iconSize:[20,20]})}).addTo(map);
   const popup=document.createElement('div');popup.className='pinPopup';
-  popup.innerHTML='<b>'+esc(name||'当前位置')+'</b>'+action;
-  bind(popup,'pin',()=>newPlace(coords,name||''));marker.bindPopup(popup,{className:'placePopup',maxWidth:220}).openPopup()
+  popup.innerHTML='<b>'+esc(name||'当前位置')+'</b><small>'+coords.map(n=>Number(n).toFixed(5)).join(' · ')+'</small>'+action;
+  bind(popup,'pin',()=>newPlace(coords,picked?'':name||''));marker.bindPopup(popup,{className:'placePopup',maxWidth:220}).openPopup()
  }
- bind(m,'gps',e=>{
-  if(!navigator.geolocation)return toast('当前浏览器不支持定位，请搜索地点或点选地图');
-  let b=e.currentTarget;b.disabled=true;b.textContent='定位中…';
-  const reset=()=>{b.disabled=false;b.textContent='◎ 当前位置'};
-  navigator.geolocation.getCurrentPosition(p=>{reset();point([p.coords.latitude,p.coords.longitude],'')},err=>{reset();toast(err.code===1?'未获定位权限，可在浏览器设置中允许定位':'暂时无法定位，请搜索或点选地图')},{enableHighAccuracy:true,maximumAge:0,timeout:12000})
- });
+ let seq=0;
+ map.on('dragstart click zoomstart',()=>seq++);
+ point.locate=(auto=false)=>{
+  const ticket=++seq,b=$('[data-act=gps]',m);
+  const finish=(coords,name)=>{
+   b.textContent='◎ 当前位置';
+   if(ticket!==seq||!m.isConnected||atlas!==map||$('dialog[open]'))return;
+   if(!coords&&!auto)toast('无法定位，已切换至陕西科技大学西安校区');
+   point(coords||[34.38116,108.97183],coords?name:'陕西科技大学西安校区')
+  };
+  b.textContent='定位中…';
+  if(!navigator.geolocation)return finish();
+  navigator.geolocation.getCurrentPosition(p=>finish([p.coords.latitude,p.coords.longitude],''),()=>finish(),{enableHighAccuracy:true,maximumAge:60000,timeout:8500})
+ };
+ bind(m,'gps',()=>point.locate());
+ if(!views[0])setTimeout(()=>{if(m.isConnected&&atlas===map)point.locate(true)},0);
  bind(m,'lookup',()=>{
   if(!me())return openLogin();
   const d=sheet('查找地点','<div class="placeSearch"><input id=searchCity list=cityOptions aria-label="搜索城市" autocomplete=off placeholder="选择城市，留空搜索当前位置附近"><datalist id=cityOptions></datalist><div class="row"><input class=grow type=search maxlength=100 required placeholder="商铺、地标或足迹"><button class=primary>搜索</button></div></div><p class=help id=provider>点击搜索才联网。未指定城市时仅定位一次。</p><div id=found></div>');
@@ -842,6 +903,7 @@ function mapTools(m,map,places){
    return (shape.type==='Polygon'?[shape.coordinates]:shape.coordinates).some(([outer,...holes])=>hit(outer)&&!holes.some(hit))
   }
  })
+ return point;
 }
 const conflictSeen=new Set();
 function moodIndex(n){return Number.isInteger(n.pair)?15+n.pair+6*((n.pairVariant||1)-1):n.mood}
@@ -872,7 +934,7 @@ function checkConflicts(){
   if(same){cloud.discard(id);return}
   const d=sheet('这篇日记有两个版本','<h3>本机</h3><p>'+esc(p.deleted?'申请删除':p.note.text)+' · '+(p.note?.photos?.length||0)+' 张照片</p><h3>同步端</h3><p>'+esc(n?.text||'已删除或仅有照片')+' · '+(n?.photos?.length||0)+' 张照片</p><div class=stack>'+(p.deleted?'':button('保留两份，本机另存为新篇','both','primary'))+button('采用同步端版本','remote')+'</div>');
   bind(d,'both',()=>{if(cloud.state.pending[id]?.operationId===p.operationId)cloud.keepCopy(id);d.close()});
-  bind(d,'remote',()=>{if(confirm('放弃这次本机修改？')&&cloud.state.pending[id]?.operationId===p.operationId){cloud.discard(id);d.close()}});return
+  bind(d,'remote',()=>{confirmAction('放弃这次本机修改？','保留云端版本。',()=>{if(cloud.state.pending[id]?.operationId===p.operationId){cloud.discard(id);d.close()}})});return
  }
  compareLocal();
 }
@@ -909,3 +971,105 @@ async function nativeStart(){
   }catch{toast('保存失败，请重试')}
  },true)
 }
+
+function openTarget(target){
+ extra='';
+ if(target==='palette'){page='settings';setTimeout(()=>editTripColors(),200)}
+ else if(target==='places'||target==='visits'){sharedCities=target==='visits';page='map';mapMode=Number(target==='visits')}
+ else if(target==='wishes'){page='notes';extra='wishes'}
+ else if(target==='shared'){page='notes';cloudUi.openShared()}
+ else page='together';
+}
+
+let refreshingAll=false;
+async function refreshAll(){
+ if(!me()||cloud.authRequired)return toast('请先在设置中登录');
+ if(cloud.session.user.forceChange||storage.needsReview)return toast('请先在账号与同步中处理待确认事项');
+ if(!navigator.onLine)return toast('当前离线，联网后再同步');
+ if(refreshingAll)return;
+ refreshingAll=true;
+ const hint=document.createElement('div');
+ hint.className='pull-sync busy';hint.innerHTML='<i></i>正在同步…';hint.setAttribute('role','status');
+ document.body.append(hint);
+ try{
+  const user=me();
+  cloud.calendar.last=0;
+  await Promise.all([cloud.sync(),pullPair(true,true)]);
+  if(me()!==user)return;
+  const calendarProblem=cloud.status.startsWith('已同步')&&cloud.calendar.enabled&&cloud.calendar.last&&cloud.state.calendar?.message;
+  toast(pairFailures?'共同动态暂未同步，请稍后重试':
+   calendarProblem&&calendarProblem!=='纪念日已同步'?calendarProblem:cloud.status);
+ }catch{toast('同步未完成，请稍后重试')}
+ finally{refreshingAll=false;hint.classList.add('settled');setTimeout(()=>hint.remove(),430)}
+}
+function installPullSync(){
+ let start,hint;
+ function reset(){
+  const node=hint,root=start?.root;
+  if(root&&node){root.classList.add('pullBack');root.style.removeProperty('transform');setTimeout(()=>root.classList.remove('pullBack'),360)}
+  if(node){node.classList.add('away');setTimeout(()=>node.remove(),200)}
+  start=null;hint=null
+ }
+ document.addEventListener('touchstart',ev=>{
+  reset();
+  const root=ev.target.closest('#page-scroll');
+  if(!root||root.scrollTop>0||refreshingAll||ev.touches.length!==1||$('dialog[open]')||
+   ev.target.closest('input,textarea,select,canvas,[contenteditable],.leaflet-container,.maplibregl-map,#atlas'))return;
+  const t=ev.touches[0];
+  start={root,x:t.clientX,y:t.clientY,ready:false};
+ },{passive:true});
+ document.addEventListener('touchmove',ev=>{
+  if(!start)return;
+  if(ev.defaultPrevented||ev.touches.length!==1||!start.root.isConnected||start.root.scrollTop>0||
+   $('dialog[open],#event-list.sorting'))return reset();
+  const t=ev.touches[0],dy=t.clientY-start.y,dx=Math.abs(t.clientX-start.x);
+  if(!hint&&Math.max(dx,Math.abs(dy))<7)return;
+  if(dy<=0||dx>dy||!ev.cancelable)return reset();
+  ev.preventDefault();
+  if(!hint){
+   hint=document.createElement('div');hint.className='pull-sync';document.body.append(hint);
+  }
+  if(!hint.children.length)hint.innerHTML='<i></i><span></span>';
+  const ratio=Math.min(dy/92,1),distance=54*ratio+Math.min(36,Math.sqrt(Math.max(0,dy-92))*2.4);
+  const root=start.root;
+  root.classList.remove('pullBack');
+  hint.style.top=(root.getBoundingClientRect().top-(start.offset||0)+distance-44)+'px';
+  start.offset=distance;
+  root.style.transform='translateY('+distance+'px)';
+  if(dy>=92&&!start.buzzed){
+   start.buzzed=true;
+   try{if(window.LoveNative?.haptic)LoveNative.haptic();else navigator.vibrate?.(14)}catch{}
+  }
+  start.ready=dy>=92;
+  hint.style.opacity=ratio;
+  hint.classList.toggle('ready',start.ready);
+  hint.firstChild.style.transform='rotate('+dy*3+'deg) scale('+(.65+ratio*.35)+')';
+  hint.lastChild.textContent=start.ready?'松开同步':'下拉同步';
+ },{passive:false});
+ document.addEventListener('touchcancel',reset,{passive:true});
+ document.addEventListener('touchend',()=>{
+  const ready=start?.ready&&start.root.isConnected&&!$('dialog[open],#event-list.sorting');
+  reset();if(ready)refreshAll();
+ },{passive:true});
+}
+
+function showIcons(){
+ const {selected,icons}=JSON.parse(LoveNative.iconList());
+ const d=sheet('更换桌面图标','<div class=iconChoices>'+icons.map(({name,image},i)=>button('<img src="data:image/png;base64,'+image+'">'+esc(name),'icon'+i,i===selected?'selected':'plain')).join('')+'</div>');
+ icons.forEach((x,i)=>bind(d,'icon'+i,()=>{d.close();if(selected!==i)LoveNative.setIcon(i)}))
+}
+function chooseOption(el){
+ if(el.disabled||el.multiple)return;
+ const options=Array.from(el.options);
+ const d=sheet(el.ariaLabel||el.closest('label')?.firstChild?.textContent.trim()||'请选择',options.map((o,i)=>o.hidden?'':button(esc(o.text)+(o.selected?'  ✓':''),'opt'+i,'choice '+(o.selected?'selected':''))).join(''));
+ options.forEach((o,i)=>{const b=$('[data-act=opt'+i+']',d);if(!b)return;b.disabled=o.disabled;b.onclick=()=>{d.close();el.selectedIndex=i;for(const n of ['input','change'])el.dispatchEvent(new Event(n,{bubbles:true}))}})
+}
+for(const event of ['mousedown','click','keydown'])document.addEventListener(event,e=>{
+ const el=e.target;
+ if(!el.matches?.('select:not([multiple]),input[type=color]'))return;
+ if(event==='keydown'&&!['Enter',' ','ArrowDown','ArrowUp'].includes(e.key))return;
+ e.preventDefault();
+ if(event==='mousedown')return;
+ if(el.tagName==='SELECT')chooseOption(el);
+ else colorEditor('自定义颜色',el.value,(value,d)=>{el.value=value;d.close();for(const n of ['input','change'])el.dispatchEvent(new Event(n,{bubbles:true}))})
+},true);

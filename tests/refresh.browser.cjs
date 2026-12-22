@@ -1,0 +1,64 @@
+const assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+(async()=>{
+ const browser=await chromium.launch({channel:'msedge'});
+ try{
+  const p=await browser.newPage({viewport:{width:390,height:800},hasTouch:true,isMobile:true});
+  const errors=[];
+  p.setDefaultTimeout(5000);
+  p.on('pageerror',e=>errors.push(String(e)));
+  await p.route('**/*',async route=>{
+   const u=new URL(route.request().url());
+   if(u.hostname!=='localhost')return route.abort();
+   const file=u.pathname.slice(1)||'index.html';
+   const src=path.join(__dirname,'..',file);
+   if(file==='app.js')return route.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(src,'utf8')+`
+    window.testing={editTripColors,showMap,editEvent,editStyle,openTarget,route(target){openTarget(target);return [page,mapMode,extra]},simulate(){
+     window.calls=[];
+     pair={visits:{110000:{ZYW:[],CSX:[]}},palette:{shared:paletteData()},places:[],avatars:{},moods:{},wishes:[]};
+     cloud.state.session={user:{username:'ZYW',id:'test'}};
+     cloud.sync=async()=>{calls.push('journal');cloud.status='已同步'};
+     pullPair=async()=>{calls.push('pair')};
+    }};`});
+   return route.fulfill({path:src}).catch(()=>route.abort());
+  });
+  await p.goto('http://localhost/');
+  await p.waitForSelector('#page-scroll');
+  await p.evaluate(()=>testing.editEvent());
+  await p.click('[data-act=scene1]');
+  await p.click('[data-swatch="2"]');
+  assert.ok(await p.locator('dialog .card-photo[src*=sample1]').count());
+  await p.fill('#card-blur','19');await p.fill('#shade','65');
+  assert.equal(await p.locator('dialog .shade').first().evaluate(el=>el.style.opacity),'0.65');
+  await p.click('[data-act=remove-photo]');
+  assert.equal(await p.locator('#shade').count(),0);
+  await p.evaluate(()=>{document.querySelector('dialog[open]').close();testing.simulate()});
+  const client=await p.context().newCDPSession(p);
+  async function pull(n){
+   for(const y of [0,15,n,null])await client.send('Input.dispatchTouchEvent',{type:y===0?'touchStart':y?'touchMove':'touchEnd',touchPoints:y===null?[]:[{x:125,y:190+y}]});
+   await p.waitForTimeout(100);
+  }
+  await pull(40);assert.deepEqual(await p.evaluate(()=>calls),[]);
+  await pull(115);assert.deepEqual(await p.evaluate(()=>calls),['journal','pair']);
+  assert.deepEqual(await p.evaluate(()=>['visits','places','wishes','shared','moods'].map(testing.route)),
+   [['map',1,''],['map',0,''],['notes',0,'wishes'],['notes',0,''],['together',0,'']]);
+  await p.evaluate(()=>testing.editStyle({id:'a',date:'2025-01-01',title:'test',type:'纪念日',cardStyle:{scene:0,blur:7,shade:33}}));
+  assert.equal(await p.locator('dialog[open] #card-blur').inputValue(),'7');
+  assert.equal(await p.locator('dialog[open] #shade').inputValue(),'33');
+  assert.equal(await p.locator('dialog[open] .sceneGrid').count(),1);
+  await p.evaluate(()=>{document.querySelector('dialog[open]').close();testing.editTripColors()});
+  await p.click('[data-act=shade1]');await p.fill('#hex','#abcdef');
+  assert.equal(await p.locator('.channel input[type=number]').first().inputValue(),'171');
+  await p.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(x=>x.close());testing.route('visits');return testing.showMap()});
+  await p.click('[data-act=ours]');
+  await p.waitForSelector('#cityPanel .duoLink');
+  await p.click('#cityPanel .duoLink');await p.waitForSelector('[data-act=vote1]');
+  await p.evaluate(()=>{document.querySelector('dialog[open]').close();document.querySelector('#atlas').remove();testing.route('places');return testing.showMap()});
+  await p.waitForSelector('.pinPopup');
+  await p.locator('#atlas').click({position:{x:65,y:230}});
+  await p.waitForSelector('.pinPopup [data-act=pin]');
+  assert.equal(await p.locator('dialog[open]').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS preset controls, theme independence, short pull, full sync');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

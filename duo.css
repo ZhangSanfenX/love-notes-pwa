@@ -299,3 +299,45 @@ dialog::-webkit-scrollbar,dialog *::-webkit-scrollbar,textarea::-webkit-scrollba
 #app #event-list.sorting .event.lifted{z-index:2;scale:1.025;cursor:grabbing;box-shadow:0 12px 30px #160d2329,0 0 0 1.5px var(--accent);transition:scale .16s,box-shadow .16s;will-change:transform}
 #app #event-list.sorting .event.landing{z-index:2}
 @media(prefers-reduced-motion:reduce){#app #event-list.sorting .event,#app #event-list.sorting .event.lifted{transition:none;scale:1}}
+
+.pull-sync{position:fixed;z-index:2000;pointer-events:none;left:50%;transform:translateX(-50%);border-radius:24px;padding:9px 18px;background:var(--paper);color:var(--accent,#b45a76);box-shadow:0 4px 20px #0002;font-size:14px;font-weight:650}
+.pull-sync.busy{top:calc(env(safe-area-inset-top,0px) + 68px)}
+
+.pull-sync{background:var(--paper);display:flex;align-items:center;gap:8px;font-size:13px;transition:color .16s,box-shadow .16s}
+.pull-sync i{display:block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+.pull-sync.ready{background:var(--accent);color:white;box-shadow:0 5px 16px #28183022}
+.pull-sync.busy i{animation:turnSync .75s linear infinite}
+.pull-sync.busy{animation:syncIn .25s ease-out}
+.pull-sync.away,.pull-sync.settled{animation:syncOut .2s ease-in forwards}
+.pull-sync.settled{animation-delay:.2s}
+#page-scroll.pullBack{transition:transform .34s cubic-bezier(.22,1.35,.38,1)}
+@keyframes turnSync{to{transform:rotate(360deg)}}
+@keyframes syncIn{from{opacity:.3;transform:translate(-50%,14px)}}
+@keyframes syncOut{to{opacity:0;transform:translate(-50%,-16px) scale(.86)}}
+#hits{margin-top:16px;display:grid;gap:6px}
+#app .keys{flex-wrap:wrap;gap:10px;font-size:12px}
+#cityPanel small{margin-left:auto;color:var(--muted)}
+.countDot{display:inline-block;border-radius:20px;padding:1px 6px;color:white;background:var(--accent);margin-left:6px}
+#atlas .placePopup .leaflet-popup-content-wrapper{border-radius:19px;background:var(--paper);color:var(--ink);box-shadow:0 7px 28px #19203430}
+#atlas .placePopup .leaflet-popup-tip{background:var(--paper)}
+#atlas .pinPopup{min-width:155px;gap:7px;padding:6px}
+#atlas .pinPopup small{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+#atlas .pinPopup button{margin-top:6px;border-radius:22px}
+dialog .choice{display:block;text-align:left;width:100%;margin-bottom:7px;min-height:48px}
+dialog .choice.selected,dialog .iconChoices .selected{background:var(--accent);color:white}
+dialog .iconChoices,.paintGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 5px;margin:12px 0 20px}
+dialog .iconChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+dialog .iconChoices button,dialog .paint{display:grid;justify-items:center;gap:8px;padding:9px 0;font-size:12px}
+dialog .iconChoices img{width:min(58px,100%);border-radius:24%}
+dialog .paint i{width:36px;height:36px;border-radius:50%;position:relative}
+dialog .paint b{position:absolute;bottom:-4px;right:-6px;background:var(--ink);color:var(--paper);border:2px solid var(--paper);font:700 11px/17px system-ui;width:21px;border-radius:50%}
+dialog .review{padding:14px;border:1px solid var(--line);border-radius:18px;margin-bottom:12px}
+.compare,.channel{display:flex;align-items:center;gap:12px;margin:12px 0}
+.compare span{height:32px;flex:1;border-radius:10px}
+.colorSample{height:88px;border-radius:18px;margin-bottom:16px}
+dialog .chooser .tone{width:30px;height:30px;min-height:0;border-radius:50%;padding:0}
+dialog .channel input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+dialog .channel input[type=number]{width:75px}
+dialog .modal-foot button{min-height:45px;min-width:76px;transition:transform .15s}
+dialog button:active{transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){.pull-sync,.pull-sync i,#page-scroll.pullBack{animation:none!important;transition:none!important}}
