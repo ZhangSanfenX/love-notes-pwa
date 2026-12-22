@@ -6,7 +6,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const p=await browser.newPage({viewport:{width:390,height:800},hasTouch:true,isMobile:true});
   const errors=[];
   p.setDefaultTimeout(5000);
-  p.on('pageerror',e=>errors.push(String(e)));
+  p.on('pageerror',e=>errors.push(e.stack||String(e)));
   await p.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(u.hostname!=='localhost')return route.abort();
@@ -38,7 +38,24 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   };
   await nav.click();await selected(0);
   await swipe('.mapSwitch',true);await selected(0);
-  await swipe('.mapSwitch',false);await selected(1);
+  const touch=await p.context().newCDPSession(p);
+  async function touchLeft(selector){
+   const box=await p.locator(selector).first().boundingBox();
+   const send=(type,x)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:box.y+box.height/2}]:[]});
+   await send('touchStart',285);
+   for(let x=265;x>=105;x-=20)await send('touchMove',x);
+   await send('touchEnd');
+   await selected(1);
+  }
+  await touchLeft('.mapSwitch');
+  await p.waitForSelector('#cityPanel');
+  await p.waitForTimeout(300);
+  await p.locator('[data-act=map0]').click();await selected(0);
+  await touchLeft('.mapBody h2');
+  await p.waitForSelector('#cityPanel');
+  await p.waitForTimeout(300);
+  await p.locator('[data-act=map0]').tap();await selected(0);
+  await p.locator('[data-act=map1]').tap();await selected(1);
   await p.waitForSelector('#cityPanel');
   await swipe('.tripViewport',false);
   assert.equal(await p.locator('[data-act=ours]').getAttribute('aria-pressed'),'true');

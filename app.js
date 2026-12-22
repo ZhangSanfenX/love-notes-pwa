@@ -266,7 +266,7 @@ async function boot(){
   }catch(e){showStartupProblem(e);}
 }
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();installPrompt=ev;});
-const doubleTapWindow=340;
+const doubleTapWindow=270;
 let dockTap=null,dockTimer;
 mapGestures($('#app'));
 const quietMotion=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -717,7 +717,18 @@ async function mapLibraries(){
  await Promise.all(['leaf','gl'].map(n=>loadLibrary('./vendor/maps/'+n+'.js')));
  await loadLibrary('./vendor/maps/plugin.js')
 }
-let atlasContext;
+let atlasContext,boundaries;
+function loadBoundaries(){
+ if(!boundaries)boundaries=Promise.all(['cities','context'].map(n=>
+  fetch('./vendor/maps/'+n+'.json').then(r=>r.json()).catch(e=>{if(n==='cities')throw e;return null})
+ )).then(([data,context])=>{
+  features=data.features.filter(f=>f.properties.name);
+  features.forEach((f,i)=>f.properties.i=i);
+  cities=features.map(f=>f.properties.name);
+  geo=data;atlasContext=context
+ }).catch(e=>{boundaries=null;throw e});
+ return boundaries
+}
 function mapBackdrop(map,data,dark){
  const names=[];
  for(const [name,z] of [['land',260],['borders',420]]){const pane=map.createPane(name);pane.style.zIndex=z;pane.style.pointerEvents='none'}
@@ -744,8 +755,8 @@ function switchMap(next,direction=mapMode-next){
  installCompose(null);
  const m=document.createElement('main');m.id='main';old.replaceWith(m);
  mapMode=next;root.scrollTop=0;
- showMap().then(()=>{
-  if(!m.isConnected||quietMotion())return;
+ const ready=showMap();
+ if(!quietMotion()){
   const tabs=$('.mapSwitch',m);
   if(!tabs)return;
   tabs.animate([{transform:'translateY(-3px)'},{transform:'none'}],{duration:300});
@@ -755,7 +766,8 @@ function switchMap(next,direction=mapMode-next){
   $('.mapBody',m)?.animate([
    {opacity:.42,transform:'translateX('+(-direction*42)+'px) scale(.985)'},{opacity:1,transform:'none'}
   ],{duration:390,easing:'cubic-bezier(.2,.76,.23,1)'})
- })
+ }
+ return ready
 }
 function mapGestures(root){
  let drag,blocked=0;
@@ -768,7 +780,9 @@ function mapGestures(root){
   if(page!=='map'||e.button!==0||el.closest('#atlas,.leaflet-container,.tripViewport,input,select,textarea,dialog,nav,#journal-compose')){
    drag=null;return
   }
-  drag={x:e.clientX,y:e.clientY,id:e.pointerId,lower:!!el.closest('#cityPanel,.keys,.keys + .row'),m:mainEl()}
+  blocked=0;
+  const tab=el.closest('.mapSwitch button');
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId,tab,lower:!!el.closest('#cityPanel,.keys,.keys + .row'),m:mainEl()}
  };
  root.onpointermove=e=>{
   if(!drag||e.pointerId!==drag.id||!drag.m.isConnected)return;
@@ -782,9 +796,18 @@ function mapGestures(root){
   if(!quietMotion())drag.m.style.transform='translateX('+offset+'px)'
  };
  root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>{
+  // Touch transfers implicit capture from the child to the swipe handler.
+  if(e.type==='lostpointercapture'&&e.target!==root)return;
   if(!drag||e.pointerId!==drag.id)return;
-  const {x,active,lower,m}=drag;drag=null;
-  if(!active)return;
+  const {x,y,tab,active,lower,m}=drag;drag=null;
+  if(!active){
+   // A browser may suppress the synthesized click immediately after a swipe.
+   if(tab&&m.isConnected&&e.type==='pointerup'&&e.pointerType==='touch'&&Math.hypot(e.clientX-x,e.clientY-y)<9){
+    blocked=performance.now()+260;
+    tab.click()
+   }
+   return
+  }
   blocked=performance.now()+260;
   const dx=e.clientX-x,from=m.style.transform;
   m.style.transform='';
@@ -812,7 +835,16 @@ async function showMap(){
  for(let i=0;i<2;i++)bind(host,'map'+i,()=>switchMap(i));
  const m=document.createElement('div');m.className='mapBody';host.append(m);
  if(!me())m.insertAdjacentHTML('beforeend',button('登录后记录足迹','login','full'));bind(m,'login',openLogin);
- if(t&&!geo){try{[geo,atlasContext]=await Promise.all(['cities','context'].map(n=>fetch('./vendor/maps/'+n+'.json').then(r=>r.json()).catch(e=>{if(n==='cities')throw e;return null})))}catch{return toast('城市边界未能加载')}if(!m.isConnected)return;features=geo.features.filter(f=>f.properties.name);features.forEach((f,i)=>f.properties.i=i);cities=features.map(f=>f.properties.name)}
+ if(t){
+  m.insertAdjacentHTML('beforeend','<div class="atlasPending" aria-label="加载地图" role="status"></div>');
+  const data=loadBoundaries().then(()=>true,()=>false);
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  if(!await data){if(m.isConnected)m.textContent='城市边界未能加载';return}
+  if(!m.isConnected)return;
+  m.querySelector('.atlasPending').remove()
+ }else if(!geo&&'requestIdleCallback' in window){
+  requestIdleCallback(()=>{if(m.isConnected)loadBoundaries().catch(()=>{})})
+ }
  visits=features.map(visitRow);
  if(t)m.insertAdjacentHTML('beforeend','<div class="panel stats">'+['共同点亮','ZYW 去过','CSX 去过'].map((s,i)=>'<div><small>'+s+'</small><h3>'+visits.filter(v=>i?v[i-1]:v.every(Boolean)).length+' 座</h3></div>').join('')+'</div>');
  m.insertAdjacentHTML('beforeend','<div id=atlas></div>');
@@ -825,7 +857,7 @@ async function showMap(){
  m.insertAdjacentHTML('beforeend','<div class="row between keys">'+legend+button('回全国','reset','plain')+'</div><div class="row between"><h2>点亮的城市</h2>'+button('找城市','find','plain')+'</div><section id=cityPanel></section>');
  cityLists(m);
  const national=()=>map.fitBounds([[3,73],[54,136]],{padding:[8,8]});national();bind(m,'reset',national);bind(m,'find',findCity);fab('打卡',findCity);
- cityAreas=[];L.geoJSON(geo,{attribution:'行政区划 · DataV Atlas',style:f=>{let v=visits[f.properties.i],c=!v?'#999':v.some(Boolean)?visitColor(v):neutral;return {color:document.documentElement.dataset.theme==='light'?'#fff':'#292e3d',weight:.5,opacity:.12,fillColor:c,fillOpacity:1}},onEachFeature:(f,l)=>{let i=f.properties.i;if(i==null)return;cityAreas[i]=l;l.on('click',()=>city(i))}}).addTo(map);national();
+ cityAreas=[];L.geoJSON(geo,{attribution:'行政区划 · DataV Atlas',style:f=>{let v=visits[f.properties.i],c=!v?'#999':v.some(Boolean)?visitColor(v):neutral;return {color:document.documentElement.dataset.theme==='light'?'#fff':'#292e3d',weight:.5,opacity:.12,fillColor:c,fillOpacity:1}},onEachFeature:(f,l)=>{let i=f.properties.i;if(i==null)return;cityAreas[i]=l;l.on('click',()=>city(i))}}).addTo(map);
  const labels=new Map(),centers=cityAreas.map((l,i)=>{
   const pos=features[i].properties.center;
   return pos?L.latLng(pos[1],pos[0]):l.getBounds().getCenter()
@@ -890,7 +922,7 @@ async function showMap(){
  map.on('moveend',refresh);refresh();if(cityWrites.size)map.updateCities([]);
 
  }else{
- map.setView([34.38116,108.97183],15);const point=mapTools(m,map,places);
+ map.setView(...(views[0]||[[34.38116,108.97183],16]));const point=mapTools(m,map,places);
  try{L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty',interactive:false}).addTo(map)}catch{toast('街道底图无法加载，仍可浏览足迹')}
  map.on('click',e=>point([e.latlng.lat,e.latlng.lng],'地图选点',true));fab('足迹',()=>point.locate());
  m.insertAdjacentHTML('beforeend','<div class="row between"><h2>足迹手记</h2>'+button('全部地点','all','plain')+'</div><div id="footRows"></div>');
@@ -925,7 +957,7 @@ async function showMap(){
  };
  map.updatePlaces([...places]);
  }
- if(views[t])map.setView(...views[t]);map.on('moveend',()=>views[t]=[map.getCenter(),map.getZoom()])
+ if(t&&views[t])map.setView(...views[t],{animate:false});map.on('moveend',()=>views[t]=[map.getCenter(),map.getZoom()])
 }
 function findCity(){let d=sheet('查找城市','<input placeholder="输入城市名"><div id=hits></div>');let input=$('input',d);$('form',d).onsubmit=e=>e.preventDefault();input.oninput=()=>{$('#hits',d).innerHTML=cities.map((n,i)=>n.includes(input.value.trim())?button(esc(n),'city'+i,'duoLink'):'').join('');$('#hits',d).querySelectorAll('button').forEach(x=>x.onclick=()=>{d.close();scrollPage(0);focusCity(+x.dataset.act.slice(4))})};input.oninput()}
 function focusCity(i){atlas.fitBounds(cityAreas[i].getBounds(),{padding:[24,24],maxZoom:9});city(i)}

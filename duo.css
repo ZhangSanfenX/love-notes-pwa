@@ -468,3 +468,5 @@ dialog :is(.modal-head button[aria-label="关闭"],button[aria-label^="移除照
 }
 dialog :is(.modal-head button[aria-label="关闭"],button[aria-label^="移除照片"])::after,#atlas .placePopup .leaflet-popup-close-button::after{transform:rotate(-45deg)}
 dialog .modal-head button[aria-label="关闭"]:active,#atlas .placePopup .leaflet-popup-close-button:active{transform:scale(.9)}
+
+.atlasPending{height:clamp(210px,40vh,420px);border-radius:18px;background:var(--soft)}
