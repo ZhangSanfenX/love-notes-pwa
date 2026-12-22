@@ -43,6 +43,30 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.evaluate(()=>showWishes());
   await p.evaluate(()=>sample());
   const shot=async(name,el=p)=>el.screenshot({path:path.join(__dirname,'../../.tools/'+name+'.png'),animations:'disabled'});
+  async function checkTabs(name,height){
+   for(const theme of ['dark','light']){
+    await p.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+    await p.waitForTimeout(300);
+    const result=await p.locator('.segments').evaluateAll(bars=>bars.map(bar=>{
+     const plate=bar.querySelector('.tabPlate'),on=bar.querySelector('[aria-pressed=true]'),off=bar.querySelector('[aria-pressed=false]');
+     const rect=on.getBoundingClientRect(),bgRect=plate.getBoundingClientRect();
+     if(Math.abs(rect.left-bgRect.left)>1||Math.abs(rect.width-bgRect.width)>1||on.offsetWidth-off.offsetWidth>1)throw Error('Misaligned tabs: '+bar.className);
+     const ctx=document.createElement('canvas').getContext('2d');
+     function lum(c){
+      ctx.fillStyle=c;ctx.fillRect(0,0,1,1);
+      const rgb=[...ctx.getImageData(0,0,1,1).data].slice(0,3).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+      return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722
+     }
+     const contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+     const bg=lum(getComputedStyle(bar).backgroundColor),sel=lum(getComputedStyle(plate).backgroundColor);
+     return {active:contrast(lum(getComputedStyle(on).color),sel),inactive:contrast(lum(getComputedStyle(off).color),bg),track:getComputedStyle(bar).backgroundColor,plate:getComputedStyle(plate).backgroundColor}
+    }));
+    for(const row of result)assert.ok(row.active>=4.5&&row.inactive>=4.5&&row.track!==row.plate,JSON.stringify(row));
+    console.log(name,theme,result.map(r=>[r.active.toFixed(1),r.inactive.toFixed(1)]));
+    await p.screenshot({path:path.join(__dirname,'../../.tools/'+name+'-'+theme+'.png'),clip:{x:0,y:0,width:390,height}})
+   }
+  }
+  await checkTabs('notes',338);
   await shot('wishes-view');await shot('tabs-view',p.locator('.duoTabs'));
   const cards=p.locator('.task');
   for(let i=0;i<4;i++)await shot('wish-state-'+i,cards.nth(i));
@@ -91,6 +115,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.locator('[data-page=home]').click();
   await shot('anniversary-tabs',p.locator('.eventTools'));await shot('filters-view',p.locator('.eventTabs'));
   await swipe('.eventTabs');assert.equal(await p.locator('[data-filter].selected').innerText(),'纪念日');
+  await p.locator('[data-filter="大事记"]').click();
+  await checkTabs('events',174);
   await p.locator('[data-page=together]').click();
   await p.locator('[data-person=CSX]').click();
   await shot('mood-view',p.locator('dialog[open]'));
