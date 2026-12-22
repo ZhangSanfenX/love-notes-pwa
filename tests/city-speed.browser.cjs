@@ -32,6 +32,20 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       page='map';mapMode=1;sharedCities=true;
       await showMap();
       window.original=atlas;
+      window.checkPosition=async save=>{
+       const i=features.findIndex(f=>+f.properties.adcode===110000);
+       const root=readingRoot();
+       root.scrollTop=190;
+       const y=root.scrollTop;
+       document.querySelector('.cityPane:not([inert]) [data-act=city'+i+']').click();
+       const d=document.querySelector('dialog[open]');
+       if(save){
+        d.querySelector('[data-act=vote0]').click();
+        d.querySelector('.modal-foot .primary').click()
+       }else d.close();
+       await new Promise(r=>setTimeout(r,520));
+       return y>100&&root.scrollTop===y&&atlas.getBounds().contains(cityAreas[i].getBounds().getCenter())
+      };
       window.notesTest=()=>{
        cloud.state.items={};cloudUi.openShared();extra='';
        for(let i=0;i<100;i++)cloud.state.items['n'+i]={owner:'test',author:'ZYW',scope:'shared',updatedAt:new Date(Date.now()-i*60000).toISOString(),responses:[],note:{id:'n'+i,mood:0,tiger:true,date:'2026-11-22T08:00',text:'test'+i,photos:[]}};
@@ -64,6 +78,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.waitForSelector('#page-scroll');
   await p.evaluate(()=>startTest());
   const run=op=>p.evaluate(op=>runCity(op),op);
+  assert.ok(await p.evaluate(()=>checkPosition(false)));
+  assert.ok(await p.evaluate(()=>checkPosition(true)));
   const vote=await run({op:'travel',choice:'together'});
   console.log(vote);
   assert.ok(vote.ms<300&&vote.same);
