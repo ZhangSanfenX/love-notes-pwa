@@ -414,7 +414,11 @@ dialog[aria-busy=true] .modal-foot .primary{pointer-events:none}
 .loveVisit>div{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
 dialog .loveVisit button{padding:8px 3px;position:relative;font-size:13px;line-height:1.6;overflow:visible;min-height:46px}
 dialog .loveVisit button[aria-pressed=true]{background:color-mix(in srgb,var(--accent),#401528 24%);color:white}
-.loveVisit i{opacity:0;position:absolute;left:46%;top:0;color:#ee6590;pointer-events:none;font:18px system-ui;text-shadow:0 1px 3px #fff}
+dialog .loveVisit [data-act=vote1][aria-pressed=true]{background:#736c82;color:#fffaff}
+html[data-theme=dark] dialog .loveVisit [data-act=vote1][aria-pressed=true]{background:#766d85}
+.loveVisit i{opacity:0;position:absolute;top:0;pointer-events:none;aspect-ratio:1.08;background:currentColor;--heart-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21C8 18 0 13 0 7C0 0 8 -2 12 4C16 -2 24 0 24 7C24 13 16 18 12 21Z'/%3E%3C/svg%3E");-webkit-mask:var(--heart-shape) center/contain no-repeat;mask:var(--heart-shape) center/contain no-repeat}
+@media(max-width:369px){dialog .loveVisit button{font-size:12px}.loveVisit{padding-inline:6px}}
+@media(max-width:339px){.loveVisit>div{grid-template-columns:1fr}}
 #atlas .geoName{display:grid;place-items:center;pointer-events:none}
 .geoName span{font:600 11px/1.25 system-ui;white-space:nowrap;color:#667483;text-shadow:0 1px 2px white,1px 0 white,-1px 0 white,0 -1px white}
 .geoName .nation{color:#3f4958;font-size:13px;letter-spacing:.5px}
