@@ -53,7 +53,7 @@ async function previousWorkspace(){const history=workspaceHistory(),previous=his
 function readDb(){return storage.read('root',initial());}
 async function commit(next){let before=state;await storage.write('root',clone(next));state=next;widgets();applyTheme();if(before&&me())savePrefs(before,next);}
 async function act(fn,done){try{const next=clone(state);await fn(next);await commit(next);done?.();if(cloud?.calendar?.enabled){cloud.calendar.last=0;cloud.sync();}}catch(e){toast(e.message||'操作未完成，请重试');}}
-function applyTheme(){paintAccent();const dark=state.appearance==='dark'||(state.appearance==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';$('meta[name=theme-color]').content=dark?'#17181f':'#f8f6f5';}
+function applyTheme(){paintAccent();const dark=state.appearance==='dark'||(state.appearance==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);window.LoveNative?.bars?.(dark);document.documentElement.dataset.theme=dark?'dark':'light';$('meta[name=theme-color]').content=dark?'#17181f':'#f8f6f5';}
 function gap(counts,expected,radius){let best=Math.floor(expected),score=Infinity;for(let i=Math.max(2,Math.floor(expected-radius));i<Math.min(counts.length-2,expected+radius);i++){let n=0;for(let k=-2;k<=2;k++)n+=counts[i+k];const s=n*1000+Math.abs(i-expected);if(s<score){best=i;score=s;}}return best;}
 function loadImage(src){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=async()=>{image.onerror=null;try{image.src=await compatiblePreview(src);}catch{reject(Error('无法预览此图片，请先在相册中导出为 JPG 或 PNG'));}};image.src=src;});}
 async function loadArt(){
@@ -211,7 +211,7 @@ async function exportCard(e,style,square){style=withScene(style);
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function installHelp(){const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;const d=sheet('把恋爱手记放在主屏幕',`<div class="status">${standalone?'✓ 已从主屏幕打开':'当前在浏览器中打开'}<br>${navigator.onLine?'已联网':'当前离线'} · ${navigator.serviceWorker.controller?'离线程序已就绪':'首次打开请联网等待离线程序准备'}</div><ol class="install-help"><li>在 iPhone 的 <strong>Safari</strong> 打开本站。</li><li>轻点分享按钮，选择“添加到主屏幕”；如有“作为网页 App 打开”，请开启。</li><li>确认添加后，从桌面的爱心图标打开。</li></ol><p class="help">首次打开需联网，离线程序就绪后可在断网时记日子和日记。Safari 与主屏幕版可能使用独立存储，建议安装后再正式记录；切换前可导出备份。</p><p class="help">iPhone 桌面小组件需原生 App；提醒请在设置中导出日历。系统清理网站数据、移除网页 App 或更换手机可能丢失记录，请定期备份。</p><p class="help">iPhone 图标固定使用“心里的虎羊”。已安装的桌面图标不保证随程序自动刷新；换图标前先导出备份，再从 Safari 添加新的网页 App，确认数据已恢复后再处理旧入口。</p>${installPrompt?button('安装到这台设备','install','primary full'):''}`);bind(d,'install',async()=>{await installPrompt.prompt();installPrompt=null;d.close();});}
-function renderSettings(){const main=$('#main'),r=reminders(state);main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('我们的称呼',`<input id="names" maxlength="40" value="${esc(state.names||'ZYW♥CSX')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 ${r.length} 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.0.0<br>愿每一个普通日子，都有被爱的证据。</p>`;
+function renderSettings(){const main=$('#main'),r=reminders(state);main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('我们的称呼',`<input id="names" maxlength="40" value="${esc(state.names||'ZYW♥CSX')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 ${r.length} 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.0.1<br>愿每一个普通日子，都有被爱的证据。</p>`;
   if(workspaceHistory().length){const panel=document.createElement('section');panel.className='panel stack';panel.innerHTML='<h3>本机恢复记录</h3><p class="help">当前使用恢复后的手记。恢复前的本机资料仍保留，切换只用于核对或导出，不会自动合并两边内容。</p>'+button('查看恢复前的本机资料','previous-workspace');main.append(panel);bind(panel,'previous-workspace',()=>confirmAction('切换查看恢复前的资料？','两边数据均保留，不会自动合并。若旧资料仍不可读取，可在恢复页返回上次打开的手记。',previousWorkspace));}
   $('#anniversary-detail-style').value=state.anniversaryDetailStyle||'card';$('#anniversary-detail-style').onchange=ev=>act(s=>s.anniversaryDetailStyle=ev.target.value,()=>toast('详情样式已保存'));
   $('#appearance').value=state.appearance||'system';$('#appearance').onchange=ev=>act(s=>s.appearance=ev.target.value,render);bind(main,'save-names',()=>act(s=>s.names=$('#names').value.trim()||'ZYW♥CSX',()=>toast('已经记住啦')));bind(main,'install-help',installHelp);bind(main,'calendar',()=>{if(!r.length)return toast('请先编辑一个日子，开启日期或里程碑提醒');download(new Blob([calendar(state)],{type:'text/calendar;charset=utf-8'}),'恋爱手记提醒.ics');toast('日历文件已生成，请打开后导入系统日历');});bind(main,'backup',()=>{download(new Blob([JSON.stringify({format:'lovenotes-pwa',version:1,exported:new Date().toISOString(),data:state},null,2)],{type:'application/json'}),`恋爱手记备份-${today()}.json`);toast('请妥善保存备份，其中包含照片和日记');});bind(main,'restore',importBackup);bind(main,'milestones',manageDefaults);bind(main,'persist',async()=>{try{toast(await navigator.storage?.persist?.()?'已获得本机持久保存许可，仍建议定期备份':'浏览器暂未允许持久保存，请定期导出备份');}catch{toast('当前浏览器不提供持久保存，请定期备份');}});bind(main,'update',checkUpdate);
@@ -261,7 +261,7 @@ document.addEventListener('visibilitychange',()=>{repairViewport();if(document.v
 document.addEventListener('focusout',()=>{if(cloudDirty){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);}});
 document.addEventListener('close',()=>{repairViewport();if(cloudDirty)setTimeout(()=>{if(!document.querySelector('dialog[open]')){cloudDirty=false;refreshNotes();}},100);},true);
 let shownDay=today();setInterval(()=>{if(state&&document.visibilityState==='visible'&&shownDay!==today()&&!document.querySelector('dialog[open]')){shownDay=today();if(page==='notes')refreshNotes();else{const saved=captureReading();render();restoreReading(saved);}}},30000);
-window.addEventListener('online',()=>{cloud?.renewPush(true);armLiveSync(true,true);});window.addEventListener('offline',()=>clearTimeout(liveTimer));window.addEventListener('pageshow',()=>{repairViewport();armLiveSync(true,true);});
+window.addEventListener('online',()=>{cloud?.renewPush(true);reconnect();});window.addEventListener('offline',()=>clearTimeout(liveTimer));window.addEventListener('pageshow',()=>{repairViewport();armLiveSync(true,true);});
 document.addEventListener('pointerdown',()=>storage?.requestPersistence(),{once:true});
 let pair=null,extra='',previous='together',month=new Date(),geo,atlas,views=[],mapMode=0,albumFilter=0;
 const people=['ZYW','CSX'],me=()=>cloud?.session?.user.username.toUpperCase(),mainEl=()=>$('#main'),tip=(s)=>toast(s.message||s);
@@ -284,11 +284,12 @@ function shell(){
 }
 let tapAt=0,tapTitle;
 document.addEventListener('click',e=>{let t=e.target.closest('.app-header h1,.modal-head h2');if(!t)return;let now=performance.now();if(tapTitle===t&&now-tapAt<500){(t.closest('dialog')?.querySelector('.modal-body')||readingRoot()).scrollTo({top:0,behavior:'smooth'});tapAt=0}else{tapAt=now;tapTitle=t}});
-let pairCheck=0,pairPending=null;
+let pairCheck=0,pairPending=null,pairFailures=0;
 async function pullPair(redraw=true,force=false){
  if(!me()){pair=null;return}
+ if(!navigator.onLine||cloud.authRequired)return;
  if(pairPending?.user===me())return pairPending.promise;
- if(!force&&pair&&Date.now()-pairCheck<5000)return;
+ if(!force&&(pair||pairFailures)&&Date.now()-pairCheck<5000)return;
  const task={user:me(),promise:readPair(redraw)};pairPending=task;
  try{await task.promise}finally{if(pairPending===task)pairPending=null}
 }
@@ -328,7 +329,7 @@ function duoRequest(action){
  };
  const run=pairQueue.then(perform,perform);pairQueue=run.catch(()=>{});return run
 }
-async function readPair(redraw){let id=me();try{let v=await duoRequest();pairCheck=Date.now();if(id!==me())return;
+async function readPair(redraw){let id=me();try{let v=await duoRequest();pairCheck=Date.now();pairFailures=0;if(id!==me())return;
  if(pair&&!pair.prefs&&!storage.needsReview&&!initializingPrefs.has(id)){
   initializingPrefs.add(id);
   const patch=Object.fromEntries(prefKeys.filter(k=>state[k]!=null).map(k=>[k,clone(state[k])]));
@@ -336,9 +337,16 @@ async function readPair(redraw){let id=me();try{let v=await duoRequest();pairChe
   try{patch.favorites=JSON.parse(localStorage.getItem('lovenotes-emoji-favorites-v1')||'[]')}catch{}
   syncPrefs(patch).finally(()=>initializingPrefs.delete(id))
  }
- if(!v.changed)return;if(redraw&&!document.querySelector('dialog[open]')&&['together','notes','map','settings'].includes(page)){let y=readingRoot().scrollTop;render();scrollPage(y)}}catch(e){if(redraw&&!pair)tip(e)}}
-setInterval(()=>{if(me()&&!document.hidden&&navigator.onLine&&!document.querySelector('dialog[open]'))pullPair()},45000);
-window.addEventListener('focus',()=>pullPair());
+ if(!v.changed)return;if(redraw&&!document.querySelector('dialog[open]')&&['together','notes','map','settings'].includes(page)){let y=readingRoot().scrollTop;render();scrollPage(y)}}catch(e){if(id!==me())return;pairCheck=Date.now();pairFailures++;if(redraw&&!pair&&pairFailures===1)tip(e)}}
+setInterval(()=>{if(me()&&!document.hidden&&navigator.onLine&&!document.querySelector('dialog[open]')&&(!pairFailures||Date.now()-pairCheck>=Math.min(300000,20000*2**pairFailures)))pullPair()},45000);
+function reconnect(){
+ if(!cloud?.session||document.hidden||!navigator.onLine||cloud.authRequired)return;
+ armLiveSync(true,true);
+ pullPair(true);
+}
+window.addEventListener('focus',reconnect);
+navigator.connection?.addEventListener?.('change',reconnect);
+window.addEventListener('love-network-change',reconnect);
 async function send(a,d){if(!me())return openLogin();let id=me();try{await packMedia(a);await duoRequest(a);if(me()!==id)return;if(d)d.dataset.saved='yes';d?.close();let y=readingRoot().scrollTop;render();scrollPage(y)}catch(e){
  if(!d?.open)return tip(e);
  let error=$('.sendFailure',d);if(!error){error=document.createElement('p');error.className='sendFailure';error.setAttribute('role','alert');$('.modal-body',d).append(error)}
@@ -420,7 +428,7 @@ function preferences(){
  if(window.LoveNative){
   let install=m.querySelector('[data-act=install-help]')?.closest('.panel');
   if(install){install.innerHTML=button('更换桌面图标','native-icons','full');bind(install,'native-icons',()=>LoveNative.icons())}
-  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.0.0','Android 2.0.0')
+  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.0.1','Android 2.0.1')
  }
 }
 function renderNotes(){
