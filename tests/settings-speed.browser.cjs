@@ -15,6 +15,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    if(file==='app.js')return route.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(src,'utf8')+`
     window.testing={editTripColors,showMap,editEvent,editStyle,openTarget,route(target){openTarget(target);return [page,mapMode,extra]},simulate(){
      window.calls=[];
+     window.checkPersonal=()=>{
+      bindPersonalSettings();state.customTags=['旅行'];localStorage.setItem('duoAccent','#416ea4');
+      cloud.state.session.user={username:'CSX',id:'test2'};bindPersonalSettings();
+      const second=[...state.customTags,localStorage.getItem('duoAccent')];
+      state.customTags=['节日'];localStorage.setItem('duoAccent','#b95170');
+      cloud.state.session.user={username:'ZYW',id:'test'};bindPersonalSettings();
+      return [second,[...state.customTags,localStorage.getItem('duoAccent')]]
+     };
      window.waiters=[];window.openTestPage=(key)=>{page=key;extra='';render()};
      cloud.request=async (url,method,action)=>{
       if(!url.startsWith('/api/duo?'))return {};
@@ -76,6 +84,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   }
   await bottomSwipe();assert.equal(await p.locator('.wishTabs .chosen').innerText(),'未完成');
   await bottomSwipe(true);await bottomSwipe(true);assert.equal(await p.locator('.duoTabs .selected').getAttribute('data-act'),'album');
+  assert.deepEqual(await p.evaluate(()=>checkPersonal()),[[''],['旅行','#416ea4']]);
   assert.deepEqual(errors,[]);
   console.log('PASS blank area, cached palette in',latency,'ms, theme writes',await p.evaluate(()=>calls));
  }finally{await browser.close()}

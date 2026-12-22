@@ -166,7 +166,7 @@ const localExpansion=new Map();
 function scrollPage(y){const root=readingRoot();if(root)root.scrollTop=y;}
 function refreshNotes(preserve=true){if(page!=='notes')return;const saved=preserve?captureReading():null;if(saved?.y>0&&saved.expanded&&saved.key){if(saved.key.startsWith('local:'))localExpansion.set(saved.key.slice(6),true);else cloudUi?.preserveOpen(saved.key);}renderNotes();restoreReading(saved);if(!preserve)scrollPage(0);$('#main')?.setAttribute('aria-busy','false');}
 function flushCloudView(){if(page!=='notes'||!cloudDirty)return;if(touchReading||performance.now()-lastReadingScroll<250){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);return;}if(!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea')){cloudDirty=false;refreshNotes();}}
-function updateCloudView(kind='data'){if(kind==='status'&&!cloud?.busy)queueMicrotask(checkConflicts);cloudUi?.updateStatus();if(watchedUser!==cloud?.session?.user.id){wishDraft='';wishQuery='';document.querySelector('dialog.wishEditor[open]')?.close();footDrafts.clear();if(!me())for(let u of people){caches.delete('duo-photos-'+u);idbPair(u,null)}watchedUser=cloud?.session?.user.id;pair=null;pairCheck=0;mediaMemory.clear();extra="";if(me())pullPair(true);else if(page==='settings')setTimeout(render,0);armLiveSync(true,true);}if(kind==='status')return;cloudDirty=true;if(page==='notes')$('#main')?.setAttribute('aria-busy','true');clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,90);}
+function updateCloudView(kind='data'){if(kind==='status'&&!cloud?.busy)queueMicrotask(checkConflicts);cloudUi?.updateStatus();if(watchedUser!==cloud?.session?.user.id){wishDraft='';wishQuery='';document.querySelector('dialog.wishEditor[open]')?.close();footDrafts.clear();if(!me())for(let u of people){caches.delete('duo-photos-'+u);idbPair(u,null)}watchedUser=cloud?.session?.user.id;bindPersonalSettings();pair=null;pairCheck=0;mediaMemory.clear();extra="";if(me())pullPair(true);else if(page==='settings')setTimeout(render,0);armLiveSync(true,true);}if(kind==='status')return;cloudDirty=true;if(page==='notes')$('#main')?.setAttribute('aria-busy','true');clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,90);}
 function armLiveSync(immediate=false,force=false){clearTimeout(liveTimer);if(storage?.needsReview||document.visibilityState!=='visible'||!navigator.onLine||!cloud?.session)return;liveTimer=setTimeout(async()=>{await cloud.probe(force);armLiveSync();},immediate?Math.max(0,5000-(Date.now()-cloud.lastProbe)):syncDelay(page==='notes',cloud.probeFailures));}
 function collapseNotes(){if(extra)return;suppressSearchReveal();localExpansion.clear();cloudUi?.resetExpansion();act(s=>s.journalCollapsed=true,()=>renderNotes());}
 function journalBase(){if(cloudUi?.active()){cloudUi.render($('#main'));return;}const main=$('#main');main.innerHTML=`<div class="journal-heading section"><h2>小小的爱只为你</h2>${button('全部收起 ⌃','collapse-all','fold-all')}</div><div class="journal-sticky">${searchControls(esc)}</div><div id="notes-list" style="margin-top:20px"></div>`;const draw=()=>{const notes=state.notes.filter(n=>matchesJournal(n,journalFilter)).slice().sort((a,b)=>Date.parse(b.modifiedAt||b.date.replace(' ','T'))-Date.parse(a.modifiedAt||a.date.replace(' ','T')));$('#notes-list').innerHTML=notes.length?notes.map((n,index)=>{const open=localExpansion.has(n.id)?localExpansion.get(n.id):searchReveal()||index===0&&!state.journalCollapsed;return open?`<article class="panel" data-note-anchor="local:${esc(n.id)}"><div class="row note-head"><img class="pet ${keywordHit(MOODS[n.mood])?'mood-hit':''}" src="${pet(n.tiger!==false,n.mood)}" alt="${MOODS[n.mood]}"><div class="grow"><h3 style="margin:0 0 7px">${highlight(MOODS[n.mood])}的一天</h3><span class="small muted">${highlight(n.date.replace('T',' '))}</span></div><div class="note-fold-row"><button type="button" data-local-fold="${esc(n.id)}" data-latest="${index===0}" data-open="true">收起 ⌃</button></div></div><p class="note-text">${highlight(n.text)}</p>${n.photos?.length?`<div class="note-photos">${n.photos.map((p,i)=>`<img data-note="${esc(n.id)}" data-photo="${i}" src="${esc(p)}" alt="日记照片 ${i+1}" loading="lazy">`).join('')}</div>`:''}<div class="note-actions row between"><span class="small muted">♡ 平凡的小事，也值得珍藏</span><button type="button" data-edit="${esc(n.id)}">编辑</button></div></article>`:`<article class="panel compact-note" data-note-anchor="local:${esc(n.id)}"><button type="button" class="compact-toggle" data-local-fold="${esc(n.id)}" data-latest="${index===0}" data-open="false" aria-expanded="false"><img class="pet ${keywordHit(MOODS[n.mood])?'mood-hit':''}" src="${pet(n.tiger!==false,n.mood)}" alt="${MOODS[n.mood]}"><span class="grow"><span class="small muted">${highlight(MOODS[n.mood])} · ${highlight(n.date.replace('T',' '))}</span><span class="one-line">${highlight(n.text||'珍藏的照片')}</span></span><span>⌄</span></button></article>`;}).join(''):`<div class="empty"><img src="./assets/couple.png" alt="虎羊抱心"><h3>${journalFilter.query||journalFilter.from||journalFilter.until?'没有找到这段回忆':'今天，想给未来留点什么？'}</h3><p>一句碎碎念、一张照片、一点小心动。<br>这里都替你好好收着。</p></div>`;main.querySelectorAll('[data-local-fold]').forEach(b=>b.onclick=()=>{const y=readingRoot()?.scrollTop||0;localExpansion.set(b.dataset.localFold,b.dataset.open!=='true');draw();scrollPage(y);});main.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editNote(state.notes.find(n=>n.id===b.dataset.edit)));main.querySelectorAll('[data-photo]').forEach(im=>im.onclick=()=>openPhotoGallery(sheet,state.notes.find(n=>n.id===im.dataset.note).photos,+im.dataset.photo));bind(main,'new-note',()=>editNote());};mountSearch(main,()=>{localExpansion.clear();draw();});installCompose(()=>editNote());markNoteCompose(!!noteDrafts.get(cloud?.session?.user.id||'local',noteDraftKey('local'),'note'));draw();bind(main,'collapse-all',collapseNotes);cloudUi?.mountBar(main);}
@@ -277,7 +277,7 @@ async function boot(){
  const catalog=loadEmojiCatalog().catch(()=>null);
  db=await openDb();
  rememberWorkspace(db.name).catch(()=>{});
- storage=new ResilientStorage(db);state=await readDb();state.events||=[];state.notes||=[];cloud=await new CloudJournal(db,updateCloudView).load();await nativeStart();await catalog;cloud.calendar=new CalendarSync(cloud,()=>state,async next=>{validate(next);const savedPage=page,saved=page==='home'?captureCalendarReading():{y:readingRoot()?.scrollTop||0};await commit(next);if(page!=='notes'&&page===savedPage){if(page==='home'){const sorting=$('#event-list.sorting');if(sorting)sorting.addEventListener('orderend',()=>{if(sorting.isConnected){const pos=readingRoot().scrollTop;renderHome();scrollPage(pos)}},{once:true});else{renderHome();restoreCalendarReading(saved);}}else{render();scrollPage(saved.y);}}});cloudUi=cloudInterface({cloud,refreshAll,accountChanged:()=>{render();pullPair(true,true)},avatar,foldAll:()=>!!state.journalCollapsed,collapseAll:collapseNotes,captureReading,restoreReading,scrollTop:()=>readingRoot()?.scrollTop||0,scrollTo:scrollPage,sheet,button,field,esc,pet,MOODS,chooseMood,chooseFile,imageFromFile,originalFile,addJournalPhotos,gallery:(photos,index)=>openPhotoGallery(sheet,photos,index),toast,today,localNotes:()=>state.notes,refresh:refreshNotes,confirm:confirmAction,exportCloud:data=>{download(new Blob([JSON.stringify({format:'lovenotes-cloud-readable-backup',version:1,data},null,2)],{type:'application/json'}),'云端日记缓存备份-'+today()+'.json');toast('备份包含私人内容，请妥善保存；不含登录令牌');}});watchedUser=cloud.session?.user.id;if(me()){try{pair=await idbPair(me())}catch{}}pullPair(true).catch(()=>{});const url=new URL(location.href);
+ storage=new ResilientStorage(db);state=await readDb();state.events||=[];state.notes||=[];cloud=await new CloudJournal(db,updateCloudView).load();await nativeStart();await catalog;cloud.calendar=new CalendarSync(cloud,()=>state,async next=>{validate(next);const savedPage=page,saved=page==='home'?captureCalendarReading():{y:readingRoot()?.scrollTop||0};await commit(next);if(page!=='notes'&&page===savedPage){if(page==='home'){const sorting=$('#event-list.sorting');if(sorting)sorting.addEventListener('orderend',()=>{if(sorting.isConnected){const pos=readingRoot().scrollTop;renderHome();scrollPage(pos)}},{once:true});else{renderHome();restoreCalendarReading(saved);}}else{render();scrollPage(saved.y);}}});cloudUi=cloudInterface({cloud,refreshAll,accountChanged:()=>{render();pullPair(true,true)},avatar,foldAll:()=>!!state.journalCollapsed,collapseAll:collapseNotes,captureReading,restoreReading,scrollTop:()=>readingRoot()?.scrollTop||0,scrollTo:scrollPage,sheet,button,field,esc,pet,MOODS,chooseMood,chooseFile,imageFromFile,originalFile,addJournalPhotos,gallery:(photos,index)=>openPhotoGallery(sheet,photos,index),toast,today,localNotes:()=>state.notes,refresh:refreshNotes,confirm:confirmAction,exportCloud:data=>{download(new Blob([JSON.stringify({format:'lovenotes-cloud-readable-backup',version:1,data},null,2)],{type:'application/json'}),'云端日记缓存备份-'+today()+'.json');toast('备份包含私人内容，请妥善保存；不含登录令牌');}});watchedUser=cloud.session?.user.id;bindPersonalSettings();if(me()){try{pair=await idbPair(me())}catch{}}pullPair(true).catch(()=>{});const url=new URL(location.href);
  if(url.searchParams.has('target')||url.searchParams.has('shared')){
   if(cloud.session)openTarget(url.searchParams.get('target')||'shared');
   url.searchParams.delete('target');url.searchParams.delete('shared');history.replaceState(null,'',url);
@@ -346,6 +346,26 @@ document.addEventListener('pointerdown',()=>storage?.requestPersistence(),{once:
 let pair=null,extra='',previous='together',month=new Date(),geo,atlas,views=[],mapMode=0,albumFilter=0;
 const people=['ZYW','CSX'],me=()=>cloud?.session?.user.username.toUpperCase(),mainEl=()=>$('#main'),tip=(s)=>toast(s.message||s);
 const accents=[['莓果粉','#b95170'],['珊瑚橘','#bc5343'],['琥珀茶','#99602c'],['雾海蓝','#416ea4'],['鸢尾紫','#7558a3'],['桑葚红','#963f63'],['暮云灰','#59667d']];
+// Bind the local defaults before the first cloud preference upload on a new account.
+function bindPersonalSettings(){
+ const id=cloud?.session?.user.id;
+ if(!id||!state)return;
+ const owner=state.tagsOwner||state.calendarOwner||cloud.state.calendar?.user;
+ if(owner&&owner!==id){
+  state.localTagSets??={};
+  state.localTagSets[owner]=state.customTags||[];
+  state.customTags=state.localTagSets[id]||[];
+  filter='全部'
+ }
+ state.tagsOwner=id;
+ const old=localStorage.getItem('duoAccentOwner')||owner;
+ if(old&&old!==id){
+  localStorage.setItem('duoAccent:'+old,localStorage.getItem('duoAccent')||'');
+  localStorage.setItem('duoAccent',localStorage.getItem('duoAccent:'+id)||'')
+ }
+ localStorage.setItem('duoAccentOwner',id);
+ paintAccent()
+}
 function markAccent(){
  const value=localStorage.getItem('duoAccent')||accents[0][1];
  const input=$('#tint');if(input)input.value=value;
@@ -491,9 +511,23 @@ function dashboard(){
 function editMood(date){
  if(date>today()||Date.parse(today())-Date.parse(date)>259200000)return toast('仅可记录今天和前三天的心情');
  let x=pair?.moods[date]?.[me()]||{mood:0,tiger:me()==='ZYW',text:''},mood=x.mood,tiger=x.tiger;
- let d=form('我的心情 · '+date,button('','pick','full')+'<div class=quick>'+[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>button('<img src="'+pet(me()==='ZYW',i)+'">'+MOODS[i],'quick'+i,'plain')).join('')+'</div>'+field('今天想说 · 最多 15 个字','<input name=text value="'+esc(x.text)+'" placeholder="比如，想抱抱你">')+'<small id=len></small>',(v,d)=>send({op:'mood',date,mood,tiger,text:v.text.trim()||MOODS[mood]},d));
+ let d=form('我的心情 · '+date,button('','pick','full')+'<div class=quick>'+[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>button('<img src="'+pet(me()==='ZYW',i)+'">'+MOODS[i],'quick'+i,'plain')).join('')+'</div>'+field('今天想说 · 最多 14 个字','<input name=text value="'+esc(x.text)+'" placeholder="比如，想抱抱你">')+'<small id=len></small>',(v,d)=>send({op:'mood',date,mood,tiger,text:v.text.trim()||MOODS[mood]},d));
  const draw=()=>{$('[data-act=pick]',d).innerHTML='<img width=70 src="'+pet(tiger,mood)+'">'+MOODS[mood]+'  ▾'};draw();for(let i=0;i<15;i++)bind(d,'quick'+i,()=>{mood=i;tiger=me()==='ZYW';draw()});bind(d,'pick',()=>chooseMood(tiger,mood,(t,m)=>{tiger=t;mood=m;draw()}));
- const input=$('input',d);input.oninput=()=>{if(!input.matches(':focus')||!input.composing)input.value=Array.from(input.value).slice(0,15).join('');$('#len',d).textContent=Array.from(input.value).length+' / 15'};input.oncompositionstart=()=>input.composing=true;input.oncompositionend=()=>{input.composing=false;input.oninput()};input.oninput()
+ const input=$('input',d),limit=14;
+ function countMood(){
+  const size=Array.from(input.value).length;
+  $('#len',d).textContent=size+' / '+limit;
+  input.setCustomValidity(size>limit?'请将文字缩短到 14 个字以内':'')
+ }
+ input.oninput=()=>{
+  if(input.composing)return;
+  const chars=Array.from(input.value);
+  if(chars.length>limit)input.value=chars.slice(0,limit).join('');
+  countMood()
+ };
+ input.oncompositionstart=()=>input.composing=true;
+ input.oncompositionend=()=>{input.composing=false;input.oninput()};
+ countMood()
 }
 const mapSwatches=[['冰川蓝','#5589b9'],['暖蜂蜜','#e5b54e'],['玫瑰粉','#db7892'],['靛青','#596ab2'],['雾紫','#9584cb'],['杏橙','#db8853'],['孔雀青','#30889a']];
 const mapNames=['ZYW','CSX','都去过','一起去过'];

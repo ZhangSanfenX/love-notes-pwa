@@ -151,7 +151,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await shot('mood-view',p.locator('dialog[open]'));
   await p.locator('dialog [data-act=edit]').click();
   await p.locator('dialog[open] [name=text]').fill('01234567890123456');
-  assert.equal((await p.locator('dialog[open] [name=text]').inputValue()).length,15);
+  assert.equal((await p.locator('dialog[open] [name=text]').inputValue()).length,14);
   assert.deepEqual(errors,[]);
   console.log('PASS touch navigation, dates and mood');
  }finally{await browser.close()}
