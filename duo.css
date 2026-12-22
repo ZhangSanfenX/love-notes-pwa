@@ -560,3 +560,9 @@ html[data-theme=dark] #app .segments{
 .wishInfo textarea{min-height:88px;resize:vertical;line-height:1.55;font-size:16px}
 .wishInfo textarea:read-only{opacity:.72}
 .wishInfo [data-act=editWish]:focus-visible{outline-offset:2px}
+
+#page-scroll.sectionReader{touch-action:pan-y}
+#page-scroll.eventReader #main{display:flex;flex-direction:column;min-height:100%}
+#page-scroll.eventReader #main>*{flex-shrink:0}
+#page-scroll.eventReader #event-list{flex:1 0 auto;min-height:0}
+#page-scroll.eventReader .footer-quote{padding-top:20px}
