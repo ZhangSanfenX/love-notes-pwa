@@ -1,0 +1,5 @@
+Surrounding countries — Natural Earth 1:50m admin 0, public domain, simplified for the overview.
+https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson
+National outline and provinces — DataV Atlas, simplified.
+https://geo.datav.aliyun.com/areas_v3/bound/100000.json
+https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json

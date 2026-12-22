@@ -107,7 +107,7 @@ html[data-theme=dark] #app .duoLink:not(.panel),html[data-theme=dark] #app .sear
 :is(#app,dialog) .palette button{background:none;padding:0;min-width:0;min-height:44px;display:grid;place-items:center}
 :is(#app,dialog) .palette button::before{content:'';width:min(28px,78%);aspect-ratio:1;border-radius:50%;background:var(--swatch);color:white;display:grid;place-items:center;font: bold 15px/1 Arial}
 :is(#app,dialog) .palette button[aria-pressed=true]::before{content:'✓';box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--rose)}
-.homeHero{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.homeHero{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .homeHero img{pointer-events:none}
 #app .homeHero .card-number.stableCount,.anniversary-detail .detail-hero .card-number.stableCount{
  width:59%;max-width:59%;font-size:min(14cqw,85px);height:1.2em;flex:none;line-height:1.2
@@ -398,3 +398,30 @@ html[data-welcome="0"] .welcome .play,html[data-welcome="2"] .welcome .ripple,ht
 #footRows .footprint{min-width:0}
 dialog[aria-busy=true] .modal-foot .primary:before,.citySync:not(:empty):before,.savingWish:before{content:'';display:inline-block;vertical-align:middle;border:2px solid currentColor;border-right-color:transparent;width:12px;height:12px;margin-right:6px;border-radius:50%;animation:turnSync .8s linear infinite}
 dialog[aria-busy=true] .modal-foot .primary{pointer-events:none}
+
+.tripTabs{display:flex;isolation:isolate;position:relative;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:24px;margin:6px 0 12px}
+.tripTabs:before{content:'';position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);border-radius:21px;background:color-mix(in srgb,var(--accent),#401528 24%);box-shadow:0 3px 9px #70304426;transform:translateX(calc(var(--side)*100%));transition:transform .31s cubic-bezier(.2,.85,.25,1);z-index:-1}
+#cityPanel .tripTabs button{flex:1;background:none;color:var(--muted);min-height:40px;padding:0;font-size:14px}
+#cityPanel .tripTabs button[aria-pressed=true]{color:white;font-weight:700}
+.tripTabs [aria-pressed=true] .countDot{background:#fff;color:#9c4763}
+.tripViewport{overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;min-height:106px}
+.tripTrack{display:flex;align-items:flex-start;transition:transform .31s cubic-bezier(.2,.78,.23,1)}
+.cityPane{flex:0 0 100%;min-width:0;display:grid;gap:9px;overflow:hidden}
+#cityPanel .cityPane .duoLink{margin:0;background:var(--paper);border:1px solid var(--line);padding-inline:15px}
+.loveVisit{padding:16px 12px;border:1px solid var(--line);border-radius:19px;text-align:center;margin:12px 0 16px}
+.loveVisit h3{font-size:16px;margin:0 0 4px}
+.loveVisit small{color:var(--muted)}
+.loveVisit>div{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
+dialog .loveVisit button{padding:8px 3px;position:relative;font-size:13px;line-height:1.6;overflow:visible;min-height:46px}
+dialog .loveVisit button[aria-pressed=true]{background:color-mix(in srgb,var(--accent),#401528 24%);color:white}
+.loveVisit i{opacity:0;position:absolute;left:46%;top:0;color:#ee6590;pointer-events:none;font:18px system-ui;text-shadow:0 1px 3px #fff}
+#atlas .geoName{display:grid;place-items:center;pointer-events:none}
+.geoName span{font:600 11px/1.25 system-ui;white-space:nowrap;color:#667483;text-shadow:0 1px 2px white,1px 0 white,-1px 0 white,0 -1px white}
+.geoName .nation{color:#3f4958;font-size:13px;letter-spacing:.5px}
+.geoName .cityName{font-weight:550;color:#46546b}
+html[data-theme=dark] .geoName span{color:#eeeefa;text-shadow:0 1px 2px #161726,1px 0 #161726,-1px 0 #161726,0 -1px #161726}
+@media(prefers-reduced-motion:reduce){.tripTabs:before,.tripTrack{transition:none}}
+
+html,body,#page-scroll,dialog,.modal-body{touch-action:pan-x pan-y}
+#atlas,.footPicker,.lightbox .film,.crop-canvas{touch-action:none}
+@supports (-webkit-touch-callout:none){input:not([type=range]),select,textarea{font-size:16px!important}}
