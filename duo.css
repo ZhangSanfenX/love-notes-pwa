@@ -577,3 +577,17 @@ dialog.event-editor .modal-body{padding-top:0;scroll-padding-top:26dvh}
 .event-editor .modal-body>details{margin:12px 0;background:var(--soft);border-radius:16px;padding:0 14px}
 .event-editor .modal-body>details>summary{cursor:pointer;font-weight:650;padding:14px 0}
 .event-editor .modal-body>details[open]{padding-bottom:12px}
+
+dialog.placeDialog{position:fixed;bottom:auto;max-height:calc(var(--vhSearch) - 20px);margin:10px auto;overflow:hidden;top:0}
+.placeDialog form{display:flex;flex-direction:column;max-height:inherit;min-height:0}
+.placeDialog .modal-body{overflow-y:auto;min-height:0;overscroll-behavior:contain;padding-block:14px}
+.placeDialog .modal-head{flex:none;padding-block:12px}
+.placeDialog .modal-foot{display:none}
+.placeSearch .cityField{display:flex;align-items:center;background:var(--soft);border-radius:16px;padding:0 6px 0 14px;gap:8px}
+.cityField span{color:var(--muted);font-size:13px;flex:none}
+.cityField #searchCity{min-width:0;flex:1;padding-inline:2px;background:transparent}
+.cityField #nearby{flex:none;background:var(--paper);min-height:36px;padding:0 14px;border-radius:12px}
+#cityOptions:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:clamp(84px,calc(var(--vhSearch) * .28),200px);overflow:auto;overscroll-behavior:contain}
+#cityOptions button{font-size:14px;min-height:40px;padding:6px 3px;overflow-wrap:anywhere;border-radius:12px}
+#cityOptions button:active{transform:scale(.96)}
+.placeDialog #found .result{display:block;text-align:left;width:100%;margin:6px 0;white-space:normal}

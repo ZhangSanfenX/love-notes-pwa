@@ -109,6 +109,16 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.locator('#atlas').click({position:{x:65,y:230}});
   await p.waitForSelector('.pinPopup [data-act=pin]');
   assert.equal(await p.locator('dialog[open]').count(),0);
+  await p.click('[data-act=lookup]');
+  await p.setViewportSize({width:360,height:350});
+  await p.fill('#searchCity','西安');
+  const option=p.locator('#cityOptions button',{hasText:'西安市'});
+  await option.waitFor();
+  const area=await option.boundingBox();
+  assert.ok(area.y>=0&&area.y+area.height<=350);
+  await option.tap();
+  assert.equal(await p.inputValue('#searchCity'),'西安市');
+  assert.ok(await p.isHidden('#cityOptions'));
   assert.deepEqual(errors,[]);
   console.log('PASS preset controls, theme independence, short pull, full sync');
  }finally{await browser.close()}
