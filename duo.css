@@ -566,3 +566,14 @@ html[data-theme=dark] #app .segments{
 #page-scroll.eventReader #main>*{flex-shrink:0}
 #page-scroll.eventReader #event-list{flex:1 0 auto;min-height:0}
 #page-scroll.eventReader .footer-quote{padding-top:20px}
+
+dialog.event-editor .modal-body{padding-top:0;scroll-padding-top:26dvh}
+.event-editor .eventPreview{position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 0 12px;border-bottom:1px solid var(--line);margin-bottom:14px;display:flex;justify-content:center}
+.event-editor .eventPreview .love-card{width:min(100%,39dvh);aspect-ratio:5/3;margin:0;container-type:inline-size;pointer-events:none}
+.eventPreview .card-inner .card-number{font-size:16cqw}
+.eventPreview .card-inner .card-caption{font-size:4.6cqw}
+.eventPreview .card-inner .card-date{font-size:3.6cqw}
+.eventPreview .card-inner .card-signature{font-size:3cqw}
+.event-editor .modal-body>details{margin:12px 0;background:var(--soft);border-radius:16px;padding:0 14px}
+.event-editor .modal-body>details>summary{cursor:pointer;font-weight:650;padding:14px 0}
+.event-editor .modal-body>details[open]{padding-bottom:12px}

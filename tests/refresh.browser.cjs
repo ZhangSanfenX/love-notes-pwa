@@ -26,6 +26,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.goto('http://localhost/');
   await p.waitForSelector('#page-scroll');
   await p.evaluate(()=>testing.editEvent());
+  await p.fill('dialog [name=title]','一起旅行');
+  assert.equal(await p.textContent('.eventPreview .card-caption'),'一起旅行');
+  await p.click('.eventDesign>summary');
+  assert.ok(await p.evaluate(()=>{
+    const body=document.querySelector('.event-editor .modal-body'),hero=body.querySelector('.eventPreview');
+    body.scrollTop=body.scrollHeight;
+    return body.scrollTop>0&&Math.abs(hero.getBoundingClientRect().top-body.getBoundingClientRect().top)<2;
+  }));
   await p.click('[data-act=scene1]');
   await p.click('[data-swatch="2"]');
   assert.ok(await p.locator('dialog .card-photo[src*=sample1]').count());
