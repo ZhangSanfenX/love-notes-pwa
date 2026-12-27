@@ -117,6 +117,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const area=await option.boundingBox();
   assert.ok(area.y>=0&&area.y+area.height<=350);
   await option.tap();
+  await option.waitFor({state:'hidden'});
   assert.equal(await p.inputValue('#searchCity'),'西安市');
   assert.ok(await p.isHidden('#cityOptions'));
   assert.deepEqual(errors,[]);

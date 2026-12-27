@@ -1,3 +1,4 @@
+import {createOutbox} from './outbox.js';
 import {chooseDate,installDates} from './pretty-date.js';
 installDates(sheet);
 import {compatiblePreview,installPhotoFallback} from './compatible-photos.js';
@@ -58,7 +59,7 @@ function applyTheme(){paintAccent();const dark=state.appearance==='dark'||(state
 function loadImage(src){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=async()=>{image.onerror=null;try{image.src=await compatiblePreview(src);}catch{reject(Error('无法预览此图片，请先在相册中导出为 JPG 或 PNG'));}};image.src=src;});}
 function card(e,style={},square=false){style=withScene(style);
   const v=e?count(e):{n:'♡',unit:'给我们的日子一个名字'},image=sticker(style),layout=+style.layout||0;
-  return `<div class="love-card layout-${layout} ${square?'square':''} ${style.photo?'has-photo':''}" style="background:${COLORS[style.theme]||COLORS[0]}">${style.photo?`<img class="card-photo" style="filter:blur(${Math.max(0,Math.min(30,+style.blur||0))*.32}px);transform:scale(1.04)" alt="我们的照片" src="${esc(style.photo)}"><div class="shade" style="opacity:${Math.min(.8,Math.max(.15,(+style.shade||40)/100))}"></div>`:''}<span class="watermark">♥</span><div class="card-inner"><div class="card-caption">${esc(e?.title||'故事，从心动那天开始')}</div><div class="card-number">${esc(v.n)}<small>${e?'天':''}</small></div><div class="card-date">${e?esc(dateLabel(e))+'　'+esc(v.unit):'把每一次心动，都好好收藏'}</div><div class="card-signature">${esc(state.names||'ZYW♥CSX')} / LOVE NOTES</div></div>${image?`<img class="card-sticker ${style.sticker?.includes(':')?'single':''}" alt="${style.sticker==='none'?'':'虎羊插画'}" src="${image}">`:''}</div>`;
+  return `<div class="love-card layout-${layout} ${square?'square':''} ${style.photo?'has-photo':paleInk(style)?'deepTone':'lightTone'}" style="background:${cardTone(style)}">${style.photo?`<img class="card-photo" style="filter:blur(${Math.max(0,Math.min(30,+style.blur||0))*.32}px);transform:scale(1.04)" alt="我们的照片" src="${esc(style.photo)}"><div class="shade" style="opacity:${Math.min(.8,Math.max(.15,(+style.shade||40)/100))}"></div>`:''}<span class="watermark">♥</span><div class="card-inner"><div class="card-caption">${esc(e?.title||'故事，从心动那天开始')}</div><div class="card-number">${esc(v.n)}<small>${e?'天':''}</small></div><div class="card-date">${e?esc(dateLabel(e))+'　'+esc(v.unit):'把每一次心动，都好好收藏'}</div><div class="card-signature">${esc(state.names||'ZYW♥CSX')} / LOVE NOTES</div></div>${image?`<img class="card-sticker ${style.sticker?.includes(':')?'single':''}" alt="${style.sticker==='none'?'':'虎羊插画'}" src="${image}">`:''}</div>`;
 }
 function render(){
   heroObserver?.disconnect();installCompose(null);applyTheme();shell();
@@ -174,7 +175,7 @@ const localExpansion=new Map();
 function scrollPage(y){const root=readingRoot();if(root)root.scrollTop=y;}
 function refreshNotes(preserve=true){if(page!=='notes')return;const saved=preserve?captureReading():null;if(saved?.y>0&&saved.expanded&&saved.key){if(saved.key.startsWith('local:'))localExpansion.set(saved.key.slice(6),true);else cloudUi?.preserveOpen(saved.key);}renderNotes();restoreReading(saved);if(!preserve)scrollPage(0);$('#main')?.setAttribute('aria-busy','false');}
 function flushCloudView(){if(page!=='notes'||!cloudDirty)return;if(touchReading||performance.now()-lastReadingScroll<250){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);return;}if(!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea')){cloudDirty=false;refreshNotes();}}
-function updateCloudView(kind='data'){if(kind==='status'&&!cloud?.busy)queueMicrotask(checkConflicts);cloudUi?.updateStatus();if(watchedUser!==cloud?.session?.user.id){wishDraft='';wishQuery='';document.querySelector('dialog.wishEditor[open]')?.close();footDrafts.clear();if(!me())for(let u of people){caches.delete('duo-photos-'+u);idbPair(u,null)}watchedUser=cloud?.session?.user.id;bindPersonalSettings();pair=null;pairCheck=0;mediaMemory.clear();extra="";if(me())pullPair(true);else if(page==='settings')setTimeout(render,0);armLiveSync(true,true);}if(kind==='status')return;cloudDirty=true;if(page==='notes')$('#main')?.setAttribute('aria-busy','true');clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,90);}
+function updateCloudView(kind='data'){if(kind==='status'&&!cloud?.busy)queueMicrotask(checkConflicts);cloudUi?.updateStatus();if(watchedUser!==cloud?.session?.user.id){wishDraft='';wishQuery='';document.querySelector('dialog.wishEditor[open]')?.close();footDrafts.clear();if(!me())for(let u of people){caches.delete('duo-photos-'+u);idbPair(u,null)}watchedUser=cloud?.session?.user.id;bindPersonalSettings();pair=null;selectedMoodDate='';jobs.load().then(()=>{if(jobs.pending().length){render();jobs.flush()}}).catch(tip);pairCheck=0;mediaMemory.clear();extra="";if(me())pullPair(true);else if(page==='settings')setTimeout(render,0);armLiveSync(true,true);}if(kind==='status')return;cloudDirty=true;if(page==='notes')$('#main')?.setAttribute('aria-busy','true');clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,90);}
 function armLiveSync(immediate=false,force=false){clearTimeout(liveTimer);if(storage?.needsReview||document.visibilityState!=='visible'||!navigator.onLine||!cloud?.session)return;liveTimer=setTimeout(async()=>{await cloud.probe(force);armLiveSync();},immediate?Math.max(0,5000-(Date.now()-cloud.lastProbe)):syncDelay(page==='notes',cloud.probeFailures));}
 function collapseNotes(){if(extra)return;suppressSearchReveal();localExpansion.clear();cloudUi?.resetExpansion();act(s=>s.journalCollapsed=true,()=>renderNotes());}
 function journalBase(){if(cloudUi?.active()){cloudUi.render($('#main'));return;}const main=$('#main');main.innerHTML=`<div class="journal-heading section"><h2>小小的爱只为你</h2>${button('全部收起 ⌃','collapse-all','fold-all')}</div><div class="journal-sticky">${searchControls(esc)}</div><div id="notes-list" style="margin-top:20px"></div>`;const draw=()=>{const notes=state.notes.filter(n=>matchesJournal(n,journalFilter)).slice().sort((a,b)=>Date.parse(b.modifiedAt||b.date.replace(' ','T'))-Date.parse(a.modifiedAt||a.date.replace(' ','T')));$('#notes-list').innerHTML=notes.length?notes.map((n,index)=>{const open=localExpansion.has(n.id)?localExpansion.get(n.id):searchReveal()||index===0&&!state.journalCollapsed;return open?`<article class="panel" data-note-anchor="local:${esc(n.id)}"><div class="row note-head"><img class="pet ${keywordHit(MOODS[n.mood])?'mood-hit':''}" src="${pet(n.tiger!==false,n.mood)}" alt="${MOODS[n.mood]}"><div class="grow"><h3 style="margin:0 0 7px">${highlight(MOODS[n.mood])}的一天</h3><span class="small muted">${highlight(n.date.replace('T',' '))}</span></div><div class="note-fold-row"><button type="button" data-local-fold="${esc(n.id)}" data-latest="${index===0}" data-open="true">收起 ⌃</button></div></div><p class="note-text">${highlight(n.text)}</p>${n.photos?.length?`<div class="note-photos">${n.photos.map((p,i)=>`<img data-note="${esc(n.id)}" data-photo="${i}" src="${esc(p)}" alt="日记照片 ${i+1}" loading="lazy">`).join('')}</div>`:''}<div class="note-actions row between"><span class="small muted">♡ 平凡的小事，也值得珍藏</span><button type="button" data-edit="${esc(n.id)}">编辑</button></div></article>`:`<article class="panel compact-note" data-note-anchor="local:${esc(n.id)}"><button type="button" class="compact-toggle" data-local-fold="${esc(n.id)}" data-latest="${index===0}" data-open="false" aria-expanded="false"><img class="pet ${keywordHit(MOODS[n.mood])?'mood-hit':''}" src="${pet(n.tiger!==false,n.mood)}" alt="${MOODS[n.mood]}"><span class="grow"><span class="small muted">${highlight(MOODS[n.mood])} · ${highlight(n.date.replace('T',' '))}</span><span class="one-line">${highlight(n.text||'珍藏的照片')}</span></span><span>⌄</span></button></article>`;}).join(''):`<div class="empty"><img src="./assets/couple.png" alt="虎羊抱心"><h3>${journalFilter.query||journalFilter.from||journalFilter.until?'没有找到这段回忆':'今天，想给未来留点什么？'}</h3><p>一句碎碎念、一张照片、一点小心动。<br>这里都替你好好收着。</p></div>`;main.querySelectorAll('[data-local-fold]').forEach(b=>b.onclick=()=>{const y=readingRoot()?.scrollTop||0;localExpansion.set(b.dataset.localFold,b.dataset.open!=='true');draw();scrollPage(y);});main.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editNote(state.notes.find(n=>n.id===b.dataset.edit)));main.querySelectorAll('[data-photo]').forEach(im=>im.onclick=()=>openPhotoGallery(sheet,state.notes.find(n=>n.id===im.dataset.note).photos,+im.dataset.photo));bind(main,'new-note',()=>editNote());};mountSearch(main,()=>{localExpansion.clear();draw();});installCompose(()=>editNote());markNoteCompose(!!noteDrafts.get(cloud?.session?.user.id||'local',noteDraftKey('local'),'note'));draw();bind(main,'collapse-all',collapseNotes);cloudUi?.mountBar(main);}
@@ -214,9 +215,31 @@ async function cropPhoto(ratio,callback){
     bind(d,'cancel',()=>d.close());bind(d,'use',()=>{callback(canvas.toDataURL('image/jpeg',.88));d.close();});
   }catch(e){toast(e.message);}
 }
+function cardPalette(){
+ return COLORS.map((base,i)=>{
+  const value=state.cardColors?.[i];
+  return /^#[a-f0-9]{6}$/i.test(value)?value:base
+ })
+}
+function cardTone(style){return cardPalette()[style.theme]||cardPalette()[0]}
+function paleInk(style){
+ const hex=cardTone(style);
+ const [r,g,b]=hex.slice(1).match(/../g).map(x=>Math.pow((parseInt(x,16)/255+.055)/1.055,2.4));
+ return .2126*r+.7152*g+.0722*b<.18
+}
+function editCardPalette(after){
+ const colors=cardPalette(),d=sheet('纪念日卡片配色','<section class="toneShelf"></section><p class=help>只跟随你的账号。使用这些底色的卡片会一起更新。</p>',button('恢复默认','reset')+button('保存配色','save','primary'));
+ const box=$('.toneShelf',d);
+ function draw(){
+  box.innerHTML=colors.map((c,i)=>button('<i style="background:'+c+'"></i><span>'+THEMES[i]+'<small>'+c.toUpperCase()+'</small></span>','tint'+i,'toneSlot')).join('');
+  colors.forEach((c,i)=>bind(box,'tint'+i,()=>colorEditor(THEMES[i],c,(hex,child)=>{colors[i]=hex;child.close();draw()},'使用此色',COLORS.map((color,n)=>({color,name:THEMES[n]})))))
+ }
+ draw();bind(d,'reset',()=>{colors.splice(0,colors.length,...COLORS);draw()});
+ bind(d,'save',()=>act(v=>{v.cardColors=colors.slice()},()=>{d.close();after?.();if(page==='settings')render();toast('卡片配色已保存')},false))
+}
 function styleControls(container,style,ratio,changed){
-  const draw=()=>{container.innerHTML=`<h3 class="sheet-title">卡片排版</h3><div class="option-grid">${['心动横排','居中纪念','手帐票根'].map((name,i)=>`<button type="button" data-layout="${i}" class="${(+style.layout||0)===i?'selected':''}">${name}</button>`).join('')}</div><h3 class="sheet-title">底色</h3><div class="option-grid">${THEMES.map((name,i)=>`<button type="button" data-theme="${i}" class="${(+style.theme||0)===i?'selected':''}">${name}</button>`).join('')}</div><h3 class="sheet-title">可爱的表情</h3><div class="option-grid">${button('虎羊抱心','couple')}${button('小老虎','tiger')}${button('小羊','lamb')}</div><div style="margin-top:7px">${button('不显示表情','none','full')}</div><section data-image-controls></section>`;
-    scenePicker($('[data-image-controls]',container),style,changed,ratio,false);container.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>{style.layout=+b.dataset.layout;changed();draw();});container.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{style.theme=+b.dataset.theme;changed();draw();});for(const who of ['couple','none'])bind(container,who,()=>{style.sticker=who;changed();draw();});for(const who of ['tiger','lamb'])bind(container,who,()=>chooseMood(who==='tiger',(style.sticker?.startsWith('pair:')?15+(Math.max(1,Math.min(4,style.stickerVariant||1))-1)*6:0)+ +(style.sticker?.split(':')[1]||0),(tiger,mood)=>{style.sticker=mood>=15?'pair:'+((mood-15)%6):`${tiger?'tiger':'lamb'}:${mood}`;style.stickerVariant=mood>=15?Math.floor((mood-15)/6)+1:1;changed();draw();}));
+  const draw=()=>{container.innerHTML=`<h3 class="sheet-title">卡片排版</h3><div class="option-grid">${['心动横排','居中纪念','手帐票根'].map((name,i)=>`<button type="button" data-layout="${i}" class="${(+style.layout||0)===i?'selected':''}">${name}</button>`).join('')}</div><h3 class="sheet-title">可爱的表情</h3><div class="option-grid">${button('虎羊抱心','couple')}${button('小老虎','tiger')}${button('小羊','lamb')}</div><div style="margin-top:7px">${button('不显示表情','none','full')}</div><section data-image-controls></section>`;
+    scenePicker($('[data-image-controls]',container),style,changed,ratio,true);container.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>{style.layout=+b.dataset.layout;changed();draw();});for(const who of ['couple','none'])bind(container,who,()=>{style.sticker=who;changed();draw();});for(const who of ['tiger','lamb'])bind(container,who,()=>chooseMood(who==='tiger',(style.sticker?.startsWith('pair:')?15+(Math.max(1,Math.min(4,style.stickerVariant||1))-1)*6:0)+ +(style.sticker?.split(':')[1]||0),(tiger,mood)=>{style.sticker=mood>=15?'pair:'+((mood-15)%6):`${tiger?'tiger':'lamb'}:${mood}`;style.stickerVariant=mood>=15?Math.floor((mood-15)/6)+1:1;changed();draw();}));
   };draw();
 }
 function editStyle(e){const style=clone(e.cardStyle||{}),d=sheet('定制纪念日卡片','<p class="help">首页与开启同步的纪念卡会一起更新。</p><div id="style-preview"></div><div id="style-controls"></div>',`${button('取消','cancel')}${button('保存卡片样式','save','primary')}`);d.classList.add('card-editor');const dock=document.createElement('div');dock.className='style-preview-dock';dock.append($('#style-preview',d));d.querySelector('form').insertBefore(dock,d.querySelector('.modal-body'));const draw=()=>$('#style-preview',d).innerHTML=card(e,style);draw();styleControls($('#style-controls',d),style,5/3,draw);bind(d,'cancel',()=>d.close());bind(d,'save',()=>act(s=>{const current=s.events.find(x=>x.id===e.id);if(!current)throw Error('这个日子已删除');current.cardStyle=style;},()=>{d.close();render();toast('纪念日卡片已更新');}));}
@@ -230,14 +253,14 @@ function renderCards(){
   $('#card-event').onchange=ev=>{config.event=ev.target.value;draw();controls();};$('[name=sync]').onchange=ev=>{if(!ev.target.checked&&!config.ownStyle)config.ownStyle=clone(resolveStyle(config,event()));config.sync=ev.target.checked;draw();controls();};bind(main,'wide',()=>{square=false;$('[data-act=wide]').classList.add('selected');$('[data-act=square]').classList.remove('selected');draw();controls();});bind(main,'square',()=>{square=true;$('[data-act=square]').classList.add('selected');$('[data-act=wide]').classList.remove('selected');draw();controls();});bind(main,'save-card',()=>act(s=>s.widgetDefault=config,()=>toast('纪念卡设置已保存')));bind(main,'share-card',()=>exportCard(event(),resolveStyle(config,event()),square));bind(main,'install-help',installHelp);draw();controls();
 }
 async function exportCard(e,style,square){style=withScene(style);
-  try{const c=document.createElement('canvas');c.width=1200;c.height=square?1200:650;const ctx=c.getContext('2d');ctx.fillStyle=COLORS[style.theme]||COLORS[0];ctx.fillRect(0,0,c.width,c.height);
-    if(style.photo){const im=coverPhoto(await loadImage(style.photo),c.width,c.height,style.blur||0);ctx.drawImage(im,0,0,c.width,c.height);ctx.fillStyle=`rgba(0,0,0,${(style.shade||40)/100})`;ctx.fillRect(0,0,c.width,c.height);}const color=style.photo?'#ffffff':'#594343',center=+style.layout===1;ctx.fillStyle=color;ctx.textAlign=center?'center':'left';const x=center?600:90,y=square?220:160;ctx.font='38px -apple-system, sans-serif';ctx.fillText(e.title,x,y,center?1050:750);ctx.font=`${+style.layout===2?'normal':'500'} 160px ${+style.layout===2?'Georgia':'sans-serif'}`;ctx.fillText(''+count(e).n,x,y+195,center?1050:750);ctx.font='28px sans-serif';ctx.fillText(dateLabel(e)+'  '+count(e).unit,x,y+260,center?1050:720);ctx.font='21px sans-serif';ctx.fillText('ZYW ♥ CSX / LOVE NOTES',x,center?y+320:c.height-70,center?1050:700);const src=sticker(style);if(src){const im=await loadImage(src),boxW=center?320:350,boxH=center?300:340,scale=Math.min(boxW/im.width,boxH/im.height);ctx.drawImage(im,center?600-im.width*scale/2:810,center?c.height-boxH-25:200,im.width*scale,im.height*scale);}if(+style.layout===2){ctx.strokeStyle=style.photo?'#fff9':'#b69b8a';ctx.setLineDash([7,10]);ctx.beginPath();ctx.moveTo(40,35);ctx.lineTo(40,c.height-35);ctx.stroke();}
+  try{const c=document.createElement('canvas');c.width=1200;c.height=square?1200:650;const ctx=c.getContext('2d');ctx.fillStyle=cardTone(style);ctx.fillRect(0,0,c.width,c.height);
+    if(style.photo){const im=coverPhoto(await loadImage(style.photo),c.width,c.height,style.blur||0);ctx.drawImage(im,0,0,c.width,c.height);ctx.fillStyle=`rgba(0,0,0,${(style.shade||40)/100})`;ctx.fillRect(0,0,c.width,c.height);}const color=style.photo||paleInk(style)?'#ffffff':'#251c22',center=+style.layout===1;ctx.fillStyle=color;ctx.textAlign=center?'center':'left';const x=center?600:90,y=square?220:160;ctx.font='38px -apple-system, sans-serif';ctx.fillText(e.title,x,y,center?1050:750);ctx.font=`${+style.layout===2?'normal':'500'} 160px ${+style.layout===2?'Georgia':'sans-serif'}`;ctx.fillText(''+count(e).n,x,y+195,center?1050:750);ctx.font='28px sans-serif';ctx.fillText(dateLabel(e)+'  '+count(e).unit,x,y+260,center?1050:720);ctx.font='21px sans-serif';ctx.fillText('ZYW ♥ CSX / LOVE NOTES',x,center?y+320:c.height-70,center?1050:700);const src=sticker(style);if(src){const im=await loadImage(src),boxW=center?320:350,boxH=center?300:340,scale=Math.min(boxW/im.width,boxH/im.height);ctx.drawImage(im,center?600-im.width*scale/2:810,center?c.height-boxH-25:200,im.width*scale,im.height*scale);}if(+style.layout===2){ctx.strokeStyle=style.photo?'#fff9':'#b69b8a';ctx.setLineDash([7,10]);ctx.beginPath();ctx.moveTo(40,35);ctx.lineTo(40,c.height-35);ctx.stroke();}
     const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));const file=new File([blob],'我们的纪念卡.png',{type:'image/png'});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'我们的纪念卡'});return;}catch(err){if(err.name==='AbortError')return;}}download(blob,file.name);toast('纪念卡已生成，可保存到照片或设为壁纸');
   }catch(err){toast('纪念卡生成失败：'+err.message);}
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function installHelp(){const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;const d=sheet('把恋爱手记放在主屏幕',`<div class="status">${standalone?'✓ 已从主屏幕打开':'当前在浏览器中打开'}<br>${navigator.onLine?'已联网':'当前离线'} · ${navigator.serviceWorker.controller?'离线程序已就绪':'首次打开请联网等待离线程序准备'}</div><ol class="install-help"><li>在 iPhone 的 <strong>Safari</strong> 打开本站。</li><li>轻点分享按钮，选择“添加到主屏幕”；如有“作为网页 App 打开”，请开启。</li><li>确认添加后，从桌面的爱心图标打开。</li></ol><p class="help">首次打开需联网，离线程序就绪后可在断网时记日子和日记。Safari 与主屏幕版可能使用独立存储，建议安装后再正式记录；切换前可导出备份。</p><p class="help">iPhone 桌面小组件需原生 App；提醒请在设置中导出日历。系统清理网站数据、移除网页 App 或更换手机可能丢失记录，请定期备份。</p><p class="help">iPhone 图标固定使用“心里的虎羊”。已安装的桌面图标不保证随程序自动刷新；换图标前先导出备份，再从 Safari 添加新的网页 App，确认数据已恢复后再处理旧入口。</p>${installPrompt?button('安装到这台设备','install','primary full'):''}`);bind(d,'install',async()=>{await installPrompt.prompt();installPrompt=null;d.close();});}
-function renderSettings(){const main=$('#main');main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('通知里怎么称呼对方',`<input id="names" maxlength="20" placeholder="宝宝" value="${esc(state.partnerName||'宝宝')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 <span data-reminder-count>…</span> 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.1.4<br>愿每一个普通日子，都有被爱的证据。</p>`;
+function renderSettings(){const main=$('#main');main.innerHTML=`<div class="install"><strong>只属于这台手机的小世界</strong><br>纪念日与本地旧日记保存在本机。登录后的云端日记经权限校验后同步到坚果云；共享本双方可见，私人日记不分享给另一应用账号。</div><div class="panel"><div class="row"><img src="./assets/tiger-lamb-heart-180.png" alt="心里的虎羊软件图标" width="88" height="88" style="border-radius:20px"><div><h3>软件图标 · 心里的虎羊</h3><p class="help">iPhone 版固定使用这张图标。</p></div></div><p class="help">功能更新无需重新添加到主屏幕。若桌面仍显示旧图标，请先导出备份，再用 Safari 重新添加网页 App，确认记录恢复后再移除旧入口。</p></div><div class="panel"><h3>外观与称呼</h3>${field('外观',`<select id="appearance"><option value="system">跟随系统</option><option value="light">浅色 · 奶油日光</option><option value="dark">深色 · 玫瑰夜色</option></select>`)}${field('纪念日详情样式',`<select id="anniversary-detail-style"><option value="card">卡片模式</option><option value="default">文字模式</option></select>`)}<p class="help">仅改变详情页；首页与列表仍显示天数。轻点详情卡片或数字切换计数方式。</p>${field('通知里怎么称呼对方',`<input id="names" maxlength="20" placeholder="宝宝" value="${esc(state.partnerName||'宝宝')}">`)}${button('保存称呼','save-names','full')}</div><div class="panel stack"><h3>让重要的日子，不被错过</h3><p class="help">已设好 <span data-reminder-count>…</span> 个未来日期（未来 10 年内）。纯 GitHub Pages 不能在关闭网页后自行定时推送。将提醒导入 iPhone 日历，由系统执行当天与提前 3 天的提醒；需允许日历通知。</p>${button('导出 iPhone 日历提醒（.ics）','calendar','primary full')}${button('里程管理 · 常用默认项','milestones')}<p class="help">导出后在“文件”中打开 .ics，添加到单独的“恋爱手记”日历。若当前 iOS 仅预览文件，可用日历账户的导入功能，或把文件在电脑日历中导入后同步到手机。修改或删除日期后需删除旧日历项目再重新导入。生日与年度日期导出未来 10 年；2 月 29 日在平年按 2 月 28 日。</p></div><div class="panel stack"><h3>给回忆一份备份</h3><p class="help">完整备份包含纪念日、心情和照片。可导入本 PWA 的 JSON 备份，也可导入安卓版导出的 ZIP。PWA 备份尚不能直接导回安卓 App。</p>${button('导出本地完整备份','backup','primary full')}${button('从备份恢复 · JSON / Android ZIP','restore')}<p class="help">恢复将替换本机现有记录，建议先导出一份。</p></div><div class="panel stack"><h3>安装与离线</h3>${button('添加到主屏幕 · 安装帮助','install-help')}${button('检查程序更新','update')}${button('申请持久保存本机数据','persist')}<p class="help">系统是否持久保留由浏览器决定，不能代替备份。更新程序不会主动清空数据。</p></div><p class="footer-quote">ZYW<span class="heart">♥</span>CSX的恋爱手记 · PWA 2.1.5<br>愿每一个普通日子，都有被爱的证据。</p>`;
   if(workspaceHistory().length){const panel=document.createElement('section');panel.className='panel stack';panel.innerHTML='<h3>本机恢复记录</h3><p class="help">当前使用恢复后的手记。恢复前的本机资料仍保留，切换只用于核对或导出，不会自动合并两边内容。</p>'+button('查看恢复前的本机资料','previous-workspace');main.append(panel);bind(panel,'previous-workspace',()=>confirmAction('切换查看恢复前的资料？','两边数据均保留，不会自动合并。若旧资料仍不可读取，可在恢复页返回上次打开的手记。',previousWorkspace));}
   $('#anniversary-detail-style').value=state.anniversaryDetailStyle||'card';$('#anniversary-detail-style').onchange=ev=>act(s=>s.anniversaryDetailStyle=ev.target.value,()=>toast('详情样式已保存'),false);
   $('#appearance').value=state.appearance||'system';$('#appearance').onchange=ev=>act(s=>s.appearance=ev.target.value,render,false);bind(main,'save-names',()=>!me()?toast('请先登录账号'):act(s=>s.partnerName=$('#names').value.trim()||'宝宝',()=>{$('#names').value=state.partnerName;toast('已经记住啦')},false));bind(main,'install-help',installHelp);bind(main,'calendar',()=>{if(!r.length)return toast('请先编辑一个日子，开启日期或里程碑提醒');download(new Blob([calendar(state)],{type:'text/calendar;charset=utf-8'}),'恋爱手记提醒.ics');toast('日历文件已生成，请打开后导入系统日历');});bind(main,'backup',()=>{download(new Blob([JSON.stringify({format:'lovenotes-pwa',version:1,exported:new Date().toISOString(),data:state},null,2)],{type:'application/json'}),`恋爱手记备份-${today()}.json`);toast('请妥善保存备份，其中包含照片和日记');});bind(main,'restore',importBackup);bind(main,'milestones',manageDefaults);bind(main,'persist',async()=>{try{toast(await navigator.storage?.persist?.()?'已获得本机持久保存许可，仍建议定期备份':'浏览器暂未允许持久保存，请定期导出备份');}catch{toast('当前浏览器不提供持久保存，请定期备份');}});bind(main,'update',checkUpdate);
@@ -285,7 +308,7 @@ async function boot(){
  const catalog=loadEmojiCatalog().catch(()=>null);
  db=await openDb();
  rememberWorkspace(db.name).catch(()=>{});
- storage=new ResilientStorage(db);state=await readDb();state.events||=[];state.notes||=[];cloud=await new CloudJournal(db,updateCloudView).load();await nativeStart();await catalog;cloud.calendar=new CalendarSync(cloud,()=>state,async next=>{validate(next);const savedPage=page,saved=page==='home'?captureCalendarReading():{y:readingRoot()?.scrollTop||0};await commit(next);if(page!=='notes'&&page===savedPage){if(page==='home'){const sorting=$('#event-list.sorting');if(sorting)sorting.addEventListener('orderend',()=>{if(sorting.isConnected){const pos=readingRoot().scrollTop;renderHome();scrollPage(pos)}},{once:true});else{renderHome();restoreCalendarReading(saved);}}else{render();scrollPage(saved.y);}}});cloudUi=cloudInterface({cloud,refreshAll,accountChanged:()=>{render();pullPair(true,true)},avatar,foldAll:()=>!!state.journalCollapsed,collapseAll:collapseNotes,captureReading,restoreReading,scrollTop:()=>readingRoot()?.scrollTop||0,scrollTo:scrollPage,sheet,button,field,esc,pet,MOODS,chooseMood,chooseFile,imageFromFile,originalFile,addJournalPhotos,gallery:(photos,index)=>openPhotoGallery(sheet,photos,index),toast,today,localNotes:()=>state.notes,refresh:refreshNotes,confirm:confirmAction,exportCloud:data=>{download(new Blob([JSON.stringify({format:'lovenotes-cloud-readable-backup',version:1,data},null,2)],{type:'application/json'}),'云端日记缓存备份-'+today()+'.json');toast('备份包含私人内容，请妥善保存；不含登录令牌');}});watchedUser=cloud.session?.user.id;bindPersonalSettings();if(me()){try{pair=await idbPair(me());if(pair?.prefs?.partnerName&&!state.partnerName)state.partnerName=pair.prefs.partnerName}catch{}}pullPair(true).catch(()=>{});const url=new URL(location.href);
+ storage=new ResilientStorage(db);state=await readDb();state.events||=[];state.notes||=[];cloud=await new CloudJournal(db,updateCloudView).load();await nativeStart();await catalog;cloud.calendar=new CalendarSync(cloud,()=>state,async next=>{validate(next);const savedPage=page,saved=page==='home'?captureCalendarReading():{y:readingRoot()?.scrollTop||0};await commit(next);if(page!=='notes'&&page===savedPage){if(page==='home'){const sorting=$('#event-list.sorting');if(sorting)sorting.addEventListener('orderend',()=>{if(sorting.isConnected){const pos=readingRoot().scrollTop;renderHome();scrollPage(pos)}},{once:true});else{renderHome();restoreCalendarReading(saved);}}else{render();scrollPage(saved.y);}}});cloudUi=cloudInterface({cloud,refreshAll,accountChanged:()=>{render();pullPair(true,true)},avatar,foldAll:()=>!!state.journalCollapsed,collapseAll:collapseNotes,captureReading,restoreReading,scrollTop:()=>readingRoot()?.scrollTop||0,scrollTo:scrollPage,sheet,button,field,esc,pet,MOODS,chooseMood,chooseFile,imageFromFile,originalFile,addJournalPhotos,gallery:(photos,index)=>openPhotoGallery(sheet,photos,index),toast,today,localNotes:()=>state.notes,refresh:refreshNotes,confirm:confirmAction,exportCloud:data=>{download(new Blob([JSON.stringify({format:'lovenotes-cloud-readable-backup',version:1,data},null,2)],{type:'application/json'}),'云端日记缓存备份-'+today()+'.json');toast('备份包含私人内容，请妥善保存；不含登录令牌');}});watchedUser=cloud.session?.user.id;bindPersonalSettings();await jobs.load().catch(tip);if(me()){try{pair=await idbPair(me());if(pair?.prefs?.partnerName&&!state.partnerName)state.partnerName=pair.prefs.partnerName}catch{}}pullPair(true).catch(()=>{});const url=new URL(location.href);
  if(url.searchParams.has('target')||url.searchParams.has('shared')){
   if(cloud.session)openTarget(url.searchParams.get('target')||'shared');
   url.searchParams.delete('target');url.searchParams.delete('shared');history.replaceState(null,'',url);
@@ -348,7 +371,7 @@ function tapDock(key){
 document.addEventListener('visibilitychange',()=>{repairViewport();if(document.visibilityState==='visible'){cloud?.renewPush();if(cloudDirty&&!document.querySelector('dialog[open]')){cloudDirty=false;refreshNotes();}armLiveSync(true,true);}else{resetDock();touchReading=false;clearTimeout(liveTimer);}});
 document.addEventListener('focusout',()=>{if(cloudDirty){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);}});
 document.addEventListener('close',()=>{repairViewport();if(cloudDirty)setTimeout(()=>{if(!document.querySelector('dialog[open]')){cloudDirty=false;refreshNotes();}},100);},true);
-let shownDay=today();setInterval(()=>{if(state&&document.visibilityState==='visible'&&shownDay!==today()&&!document.querySelector('dialog[open]')){shownDay=today();if(page==='notes')refreshNotes();else{const saved=captureReading();render();restoreReading(saved);}}},30000);
+let shownDay=today();setInterval(()=>{if(state&&document.visibilityState==='visible'&&shownDay!==today()&&!document.querySelector('dialog[open]')){if(!selectedMoodDate||selectedMoodDate===shownDay){month=new Date();selectedMoodDate=''}shownDay=today();if(page==='notes')refreshNotes();else{const saved=captureReading();render();restoreReading(saved);}}},30000);
 window.addEventListener('online',()=>{cloud?.renewPush(true);reconnect();});window.addEventListener('offline',()=>clearTimeout(liveTimer));window.addEventListener('pageshow',()=>{repairViewport();armLiveSync(true,true);});
 document.addEventListener('pointerdown',()=>storage?.requestPersistence(),{once:true});
 let pair=null,extra='',previous='together',month=new Date(),geo,atlas,views=[],mapMode=0,albumFilter=0;
@@ -358,7 +381,7 @@ const accents=[['莓果粉','#b95170'],['珊瑚橘','#bc5343'],['琥珀茶','#99
 function bindPersonalSettings(){
  const id=cloud?.session?.user.id;
  if(!state)return;
- if(!id){delete state.partnerName;delete state.partnerOwner;return}
+ if(!id){delete state.cardColors;delete state.partnerName;delete state.partnerOwner;return}
  const owner=state.tagsOwner||state.calendarOwner||cloud.state.calendar?.user;
  if(owner&&owner!==id){
   state.localTagSets??={};
@@ -367,7 +390,7 @@ function bindPersonalSettings(){
   filter='全部'
  }
  if(state.partnerOwner!==id){
-  delete state.partnerName;
+  delete state.cardColors;delete state.partnerName;
   state.partnerOwner=id;
  }
  state.tagsOwner=id;
@@ -391,7 +414,7 @@ function paintAccent(){
  if(/^#[a-f0-9]{6}$/i.test(c))style.setProperty('--accent',c);
  else style.removeProperty('--accent')
 }
-function avatar(u){u=String(u).toUpperCase();const src=pair?.avatars[u];return '<span class="avatar '+(u==='ZYW'?'blue':'rose')+'">'+(src?'<img alt="" src="'+esc(src)+'">':'')+'</span>'}
+function avatar(u){u=String(u).toUpperCase();const pending=u===me()&&queued('avatar').at(-1);const src=pending?pending.action.src:pair?.avatars?.[u];return '<span class="avatar '+(u==='ZYW'?'blue':'rose')+'">'+(src?'<img alt="" src="'+esc(src)+'">':'')+'</span>'}
 function fab(label,fn){installCompose(fn);let b=$('#journal-compose');b.setAttribute('aria-label',label);$('.compose-label',b).textContent=label}
 function shell(){
  if(atlas){atlas.remove();atlas=null}
@@ -404,10 +427,68 @@ function shell(){
 }
 let tapAt=0,tapTitle;
 document.addEventListener('click',e=>{let t=e.target.closest('.app-header h1,.modal-head h2');if(!t)return;let now=performance.now();if(tapTitle===t&&now-tapAt<500){(t.closest('dialog')?.querySelector('.modal-body')||readingRoot()).scrollTo({top:0,behavior:'smooth'});tapAt=0}else{tapAt=now;tapTitle=t}});
+const accountId=()=>cloud?.session?.user?.id;
+const localOps=new Set(['place','editPlace','comment','likePlace','mood','visit','travel','wish','avatar']);
+const jobs=createOutbox(()=>db,accountId,async(a,id)=>{
+ if(cloud.authRequired)throw Error('请登录');
+ await packMedia(a);
+ if(id!==accountId())throw Error('账号已切换');
+ await duoRequest(a)
+},job=>{
+ if(job.error&&jobs.pending().includes(job))toast('有一条本地记录未同步，请在设置中处理');
+ refreshLocal(job.action)
+});
+function queued(op){return jobs.pending().filter(j=>j.action.op===op)}
+function refreshLocal(a){
+ if(!state||!mainEl())return;
+ if(a.code){atlas?.updateCities?.([a.code]);return}
+ if(page==='map'&&!mapMode&&atlas?.updatePlaces){atlas.updatePlaces(localPlaces(),a.op==='avatar');return}
+ if(page==='together'&&a.op==='mood'){
+  const y=readingRoot().scrollTop;dashboard();scrollPage(y);return
+ }
+ if(page==='settings'||a.op==='avatar'||page==='notes'&&['wishes','album'].includes(extra)){
+  const y=readingRoot().scrollTop;render();scrollPage(y)
+ }
+}
+function localMood(date){
+ const row={...pair?.moods?.[date]};
+ for(const {action:a} of queued('mood'))if(a.date===date)row[me()]=a;
+ return row
+}
+function localPlaces(){
+ const list=[...(pair?.places||[])];
+ for(const {action:a,created,error} of jobs.pending()){
+  const i=list.findIndex(p=>p.id===a.id),old=list[i];
+  if(a.op==='place'||a.op==='editPlace'){
+   const item={owner:me(),createdAt:created,comments:[],...old,...a,id:a.id||a.operationId,pending:true,error};
+   if(i<0)list.unshift(item);else list[i]=item;
+  }else if(old&&a.op==='comment'){
+   list[i]={...old,comments:[...old.comments,{owner:me(),text:a.text,pending:true}]}
+  }else if(old&&a.op==='likePlace'){
+   const likes=new Set(old.likes);
+   if(a.checked)likes.add(me());else likes.delete(me());
+   list[i]={...old,likes:[...likes]}
+  }
+ }
+ return list
+}
+function pendingPanel(){
+ const list=jobs.pending().slice();
+ const names={place:'新增足迹',editPlace:'编辑足迹',likePlace:'足迹点赞',comment:'足迹评论',visit:'城市打卡',travel:'同行确认',mood:'我的心情',avatar:'头像',wish:'心愿',prefs:'卡片配色'};
+ const d=sheet('本机待同步',list.map(({action:a,error},i)=>'<section class="panel"><b>'+names[a.op]+'</b><p class="pendingCopy">'+esc([a.date,a.name,a.text].filter(Boolean).join(' · '))+'</p><small>'+esc(error||'联网后自动上传')+'</small>'+(a.photos?.length?button('查看照片','photos'+i,'plain'):'')+(error?button('移除此条','drop'+i,'plain'):'')+'</section>').join('')||'已经同步',button('关闭','back')+button('立即重试','retry','primary'));
+ bind(d,'back',()=>d.close());
+ bind(d,'retry',async()=>{d.close();jobs.flush();toast('正在检查待同步记录')});
+ list.forEach((j,i)=>{
+  bind(d,'photos'+i,()=>viewMedia(j.action.photos,0));
+  bind(d,'drop'+i,()=>confirmAction('移除未同步记录？','只会移除这条本地更改，无法撤销。',async()=>{await jobs.remove(j);d.close();pendingPanel()}))
+ })
+}
+
 let pairCheck=0,pairPending=null,pairFailures=0;
 async function pullPair(redraw=true,force=false){
  if(!me()){pair=null;return}
  if(!navigator.onLine||cloud.authRequired)return;
+ jobs.flush();
  if(pairPending?.user===me())return pairPending.promise;
  if(!force&&(pair||pairFailures)&&Date.now()-pairCheck<5000)return;
  const task={user:me(),promise:readPair(redraw)};pairPending=task;
@@ -488,11 +569,18 @@ function needsPairRender(kinds){
 }
 async function send(a,d,{keepOpen=false}={}){
  if(!me())return openLogin();
- if(a.op==='visit'||a.op==='travel')return saveCity(a,d);
  if(d?.dataset.saving)return;
  const id=me();
  if(d){d.dataset.saving='yes';d.setAttribute('aria-busy','true')}
  try{
+  if(localOps.has(a.op)){
+   await jobs.add(a);
+   if(me()!==id)return;
+   if(d&&!keepOpen){d.dataset.saved='yes';d.close()}
+   refreshLocal(a);
+   if(!navigator.onLine)toast('已存本机，联网后自动同步');
+   return true
+  }
   await packMedia(a);
   const result=await duoRequest(a);
   if(me()!==id)return;
@@ -509,38 +597,47 @@ function openLogin(){
  if(page!=='settings'){previous=page;page='settings';render();scrollPage(0)}
  cloudUi.login()
 }
+let selectedMoodDate='';
 function dashboard(){
- let e=featured(),day=today(),year=month.getFullYear(),m=month.getMonth(),offset=(new Date(year,m,1).getDay()+6)%7,days=new Date(year,m+1,0).getDate(),moods=pair?.moods||{};
+ let e=featured(),day=today(),year=month.getFullYear(),m=month.getMonth(),offset=(new Date(year,m,1).getDay()+6)%7,days=new Date(year,m+1,0).getDate(),moods={...pair?.moods};
+ for(const {action:a} of queued('mood'))moods[a.date]=localMood(a.date);
+ const prefix=year+'-'+String(m+1).padStart(2,'0')+'-';
+ const selected=[selectedMoodDate,day].find(x=>x.startsWith(prefix))||prefix+'01';
+ const editable=selected<=day&&Date.parse(day)-Date.parse(selected)<=259200000;
+ const pending=queued('mood').some(j=>j.action.date===selected);
+ const caption=selected===day?'今天':selected.slice(5).replace('-',' 月 ')+' 日';
+
  const emoji=(x,s)=>x?'<img width="'+s+'" height="'+s+'" src="'+pet(x.tiger,x.mood)+'" alt="'+esc(MOODS[x.mood])+'">':'';
- mainEl().innerHTML='<div data-act=hero class=homeHero>'+card(e,e?.cardStyle)+'</div>'+(!me()?button('前往设置登录','login','primary full'):'')+'<div class=twins>'+people.map((u,i)=>{let x=moods[day]?.[u];return '<button data-person="'+u+'"><span class=row>'+avatar(u)+u+(u===me()?'<small>编辑</small>':'')+'</span><span class="row between"><span><b>'+esc(x?MOODS[x.mood]:u===me()?'记心情':'待记录')+'</b><small>'+esc(x?.text||'')+'</small></span>'+emoji(x,53)+'</span></button>'}).join('')+'</div><section class="panel calendar"><div class="row between"><h3>心情日历</h3><div class=row>'+button(ic('left'),'prev','plain')+button(year+' 年 '+(m+1)+' 月','jumpMonth','plain')+button(ic('right'),'next','plain')+'</div></div><div class=days>'+[...'一二三四五六日'].map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(offset)+Array.from({length:days},(_,i)=>{let date=year+'-'+String(m+1).padStart(2,'0')+'-'+String(i+1).padStart(2,'0');return '<button data-day="'+date+'" class="'+(date===day?'now':'')+'">'+(i+1)+'<span>'+people.map(u=>emoji(moods[date]?.[u],17)).join('')+'</span></button>'}).join('')+'</div></section>';
+ mainEl().innerHTML='<div data-act=hero class=homeHero>'+card(e,e?.cardStyle)+'</div>'+(!me()?button('前往设置登录','login','primary full'):'')+(selected!==day||pending?'<div class="row moodWhen between"><b>'+caption+(pending?' · 待同步':'')+'</b>'+(selected!==day?button('回到今天','moodToday','plain'):'')+'</div>':'')+'<div class=twins>'+people.map((u,i)=>{let x=moods[selected]?.[u];return '<button data-person="'+u+'"><span class=row>'+avatar(u)+u+(u===me()&&editable?'<small>编辑</small>':'')+'</span><span class="row between"><span><b>'+esc(x?MOODS[x.mood]:u===me()&&editable?'记心情':'待记录')+'</b><small>'+esc(x?.text&&x.text!==MOODS[x.mood]?x.text.slice(0,90):'')+'</small></span>'+emoji(x,53)+'</span></button>'}).join('')+'</div><section class="panel calendar"><div class="row between"><h3>心情日历</h3><div class=row>'+button(ic('left'),'prev','plain')+button(year+' 年 '+(m+1)+' 月','jumpMonth','plain')+button(ic('right'),'next','plain')+'</div></div><div class=days>'+[...'一二三四五六日'].map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(offset)+Array.from({length:days},(_,i)=>{let date=year+'-'+String(m+1).padStart(2,'0')+'-'+String(i+1).padStart(2,'0');return '<button data-day="'+date+'" class="'+(date===selected?'now':'')+'" aria-pressed="'+(date===selected)+'"'+(date===day?' aria-current="date"':'')+'>'+(i+1)+'<span>'+people.map(u=>emoji(moods[date]?.[u],17)).join('')+'</span></button>'}).join('')+'</div></section>';
  setupHero(mainEl().querySelector('.homeHero'),e);bind(mainEl(),'login',openLogin);
- bind(mainEl(),'jumpMonth',()=>chooseDate(sheet,{value:day.startsWith(year+'-'+String(m+1).padStart(2,'0')+'-')?day:year+'-'+String(m+1).padStart(2,'0')+'-01',onPick:value=>{
-  const [y,mo]=value.split('-').map(Number);month=new Date(y,mo-1,1);dashboard();
-  if(me())mainEl().querySelector('[data-day="'+value+'"]')?.click()
- }}));
- for(let [a,n] of [['prev',-1],['next',1]])bind(mainEl(),a,()=>{month=new Date(year,m+n,1);dashboard()});
- mainEl().querySelectorAll('[data-day],[data-person]').forEach(b=>b.onclick=()=>{if(!me())return openLogin();let date=b.dataset.day||day;if(b.dataset.person===me())return editMood(date);let d=sheet(date,people.map(u=>{let x=moods[date]?.[u];return '<div class="row moodDetail dayMood">'+avatar(u)+'<b>'+u+'</b><div class=grow>'+esc(x?MOODS[x.mood]:'未记录')+'</div>'+emoji(x,53)+(x?.text&&x.text!==MOODS[x.mood]?'<small>'+esc(x.text)+'</small>':'')+'</div>'}).join('')+(date<=day&&Date.parse(day)-Date.parse(date)<=259200000?button('记录我的心情','edit','full'):''));bind(d,'edit',()=>{d.close();editMood(date)})})
+ function select(date){
+  const [y,mo]=date.split('-').map(Number);
+  selectedMoodDate=date;month=new Date(y,mo-1,1);dashboard()
+ }
+ bind(mainEl(),'moodToday',()=>select(day));
+ bind(mainEl(),'jumpMonth',()=>chooseDate(sheet,{value:selected,onPick:select}));
+ for(const [a,n] of [['prev',-1],['next',1]])bind(mainEl(),a,()=>{selectedMoodDate='';month=new Date(year,m+n,1);dashboard()});
+ mainEl().querySelectorAll('[data-day],[data-person]').forEach(b=>b.onclick=()=>{
+  if(!me())return openLogin();
+  if(b.dataset.day&&b.dataset.day!==selected)return select(b.dataset.day);
+  if(b.dataset.person===me()&&editable)return editMood(selected);
+  const d=sheet(selected,people.map(u=>{
+   const x=moods[selected]?.[u],message=x?.text&&x.text!==MOODS[x.mood]?x.text:'';
+   return '<section class="moodStory"><div class="row moodDetail dayMood">'+avatar(u)+'<b>'+u+'</b><div class=grow>'+esc(x?MOODS[x.mood]:'未记录')+'</div>'+emoji(x,53)+'</div>'+(message?'<p>'+esc(message)+'</p>'+button('展开全文','expand'+u,'plain'):'')+'</section>'
+  }).join('')+(editable?button('记录我的心情','edit','full'):''));
+  for(const el of d.querySelectorAll('.moodStory p')){
+   const more=el.nextElementSibling;
+   more.hidden=el.scrollHeight<=el.clientHeight+1;
+   more.onclick=()=>{const open=el.classList.toggle('expanded');more.textContent=open?'收起':'展开全文';more.setAttribute('aria-expanded',open)}
+  }
+  bind(d,'edit',()=>{d.close();editMood(selected)})
+ })
 }
 function editMood(date){
  if(date>today()||Date.parse(today())-Date.parse(date)>259200000)return toast('仅可记录今天和前三天的心情');
- let x=pair?.moods[date]?.[me()]||{mood:0,tiger:me()==='ZYW',text:''},mood=x.mood,tiger=x.tiger;
- let d=form('我的心情 · '+date,button('','pick','full')+'<div class=quick>'+[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>button('<img src="'+pet(me()==='ZYW',i)+'">'+MOODS[i],'quick'+i,'plain')).join('')+'</div>'+field('今天想说 · 最多 14 个字','<input name=text value="'+esc(x.text)+'" placeholder="比如，想抱抱你">')+'<small id=len></small>',(v,d)=>send({op:'mood',date,mood,tiger,text:v.text.trim()||MOODS[mood]},d));
+ let x=localMood(date)[me()]||{mood:0,tiger:me()==='ZYW',text:''},mood=x.mood,tiger=x.tiger;
+ let d=form('我的心情 · '+date,button('','pick','full')+'<div class=quick>'+[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i=>button('<img src="'+pet(me()==='ZYW',i)+'">'+MOODS[i],'quick'+i,'plain')).join('')+'</div>'+field('今日想说','<textarea name=text rows=5 placeholder="比如，想抱抱你">'+esc(x.text===MOODS[x.mood]?'':x.text)+'</textarea>'),(v,d)=>send({op:'mood',date,mood,tiger,text:v.text.trim()||MOODS[mood]},d));
  const draw=()=>{$('[data-act=pick]',d).innerHTML='<img width=70 src="'+pet(tiger,mood)+'">'+MOODS[mood]+'  ▾'};draw();for(let i=0;i<15;i++)bind(d,'quick'+i,()=>{mood=i;tiger=me()==='ZYW';draw()});bind(d,'pick',()=>chooseMood(tiger,mood,(t,m)=>{tiger=t;mood=m;draw()}));
- const input=$('input',d),limit=14;
- function countMood(){
-  const size=Array.from(input.value).length;
-  $('#len',d).textContent=size+' / '+limit;
-  input.setCustomValidity(size>limit?'请将文字缩短到 14 个字以内':'')
- }
- input.oninput=()=>{
-  if(input.composing)return;
-  const chars=Array.from(input.value);
-  if(chars.length>limit)input.value=chars.slice(0,limit).join('');
-  countMood()
- };
- input.oncompositionstart=()=>input.composing=true;
- input.oncompositionend=()=>{input.composing=false;input.oninput()};
- countMood()
 }
 const mapSwatches=[['冰川蓝','#5589b9'],['暖蜂蜜','#e5b54e'],['玫瑰粉','#db7892'],['靛青','#596ab2'],['雾紫','#9584cb'],['杏橙','#db8853'],['孔雀青','#30889a']];
 const mapNames=['ZYW','CSX','都去过','一起去过'];
@@ -664,6 +761,12 @@ function preferences(){
  const m=mainEl();m.querySelector('.install')?.remove();m.querySelector('img[alt="心里的虎羊软件图标"]')?.closest('.panel')?.remove();
  m.insertAdjacentHTML('afterbegin','<section class=panel><div class="row between">'+(me()?button(avatar(me())+' '+me()+' · 头像','avatar','plain'):'未登录')+button(me()?'账号与同步':'账号与同步','account')+'</div><label class="row between">主题色<input type=color id=tint value="'+(localStorage.getItem('duoAccent')||'#b95170')+'"></label><div class="palette" role="group" aria-label="预设主题色">'+accents.map(([name,c])=>'<button type="button" data-accent="'+c+'" style="--swatch:'+c+'" aria-label="'+name+'" title="'+name+'"></button>').join('')+'</div><div class="settingsShortcuts">'+button('恢复主题色','reset','plain')+button('首页卡片装扮','style','plain')+button('纪念日标签','tags','plain')+'</div>'+button('<span>环游中国配色</span><span class="mapSample">'+tripColors().map(c=>'<i style="background:'+c+'"></i>').join('')+' ›</span>','tripColors','plain full row between')+'</section>');
  bind(m,'account',()=>me()&&!cloud.authRequired?cloudUi.menu():openLogin());bind(m,'style',()=>featured()?editStyle(featured()):editEvent());bind(m,'tags',()=>form('纪念日标签',field('新建或编辑纪念日时可选，用逗号分开','<input name=tags value="'+esc((state.customTags||[]).join('，'))+'">'),(v,d)=>act(s=>s.customTags=[...new Set(v.tags.split(/[,，]/).map(x=>x.trim()).filter(Boolean))],()=>{d.close();render()})));
+ if(jobs.pending().length){
+  m.firstElementChild.insertAdjacentHTML('beforeend',button('本机待同步 · '+jobs.pending().length+' ›','pendingJobs','full'));
+  bind(m,'pendingJobs',pendingPanel)
+ }
+ $('[data-act=tripColors]',m).insertAdjacentHTML('afterend',button('<span>纪念日卡片配色</span><span class="mapSample">'+cardPalette().map(c=>'<i style="background:'+c+'"></i>').join('')+' ›</span>','cardColors','plain full row between'));
+ bind(m,'cardColors',()=>editCardPalette());
  bind(m,'tripColors',()=>editTripColors());
  markAccent();
  m.querySelectorAll('[data-accent]').forEach(b=>b.onclick=()=>chooseAccent(b.dataset.accent));
@@ -673,7 +776,7 @@ function preferences(){
  if(window.LoveNative){
   let install=m.querySelector('[data-act=install-help]')?.closest('.panel');
   if(install){install.innerHTML=button('更换桌面图标','native-icons','full');bind(install,'native-icons',showIcons)}
-  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.1.4','Android 2.1.4')
+  let v=m.querySelector('.footer-quote');if(v)v.innerHTML=v.innerHTML.replace('PWA 2.1.5','Android 2.1.5')
  }
 }
 function renderNotes(){
@@ -714,7 +817,7 @@ function renderNotes(){
   })
  }
  if(albumFilter!==2)cloud.list('shared').forEach(n=>collect(n,true));
- if(albumFilter!==1)(pair?.places||[]).forEach(n=>collect(n,false));
+ if(albumFilter!==1)localPlaces().forEach(n=>collect(n,false));
  rows.sort((x,y)=>y.at-x.at);
  const photos=rows.map(x=>x.src),groups=new Map();
  rows.forEach(({at,src},i)=>{
@@ -778,40 +881,20 @@ let cities=[],visits=[],features=[],cityAreas=[];
 
 let sharedCities=false;
 // Pending visits only affect presentation. The stored revision always belongs to the server.
-const cityWrites=new Map();
 function cityData(code){
- const item=pair?.visits?.[code],a=cityWrites.get(me()+':'+code);
- if(!a)return item;
- const v={...item};
- if(a.op==='travel')v.votes={...v.votes,[me()]:a.choice};
- else if(a.remove){delete v[me()];delete v.votes}
- else v[me()]=v[me()]||[];
+ const v={...pair?.visits?.[code]},u=me();
+ for(const {action:a} of jobs.pending()){
+  if(!a.code||String(a.code)!==String(code))continue;
+  if(a.remove){delete v[u];delete v.votes;continue}
+  v[u]=[...(v[u]||[])];
+  if(a.date&&!v[u].includes(a.date))v[u].push(a.date);
+  if(a.op==='travel')v.votes={...v.votes,[u]:a.choice}
+ }
  return v
 }
 function visitRow(f,i){
  const v=cityData(f.properties.adcode);
  return Object.assign(people.map(u=>v?.[u]),{i})
-}
-async function saveCity(a,d){
- const user=me(),key=user+':'+a.code;
- if(cityWrites.has(key))return toast('这座城市正在同步');
- if(!navigator.onLine)return toast('当前离线，联网后再保存');
- cityWrites.set(key,a);
- if(d){d.dataset.saved='yes';d.close()}
- atlas?.updateCities?.([a.code]);
- let failed=false;
- try{await duoRequest(a)}catch{failed=true}
- finally{
-  cityWrites.delete(key);
-  if(user===me()){
-   atlas?.updateCities?.([a.code]);
-   if(failed){
-    toast('城市更新未确认，已恢复上次记录，正在重新核对');
-    if(pairPending?.user===user)await pairPending.promise.catch(()=>{});
-    if(me()===user)pullPair(true,true)
-   }
-  }
- }
 }
 function travelState(i){
  const v=cityData(features[i].properties.adcode),votes=v?.votes||{};
@@ -1047,7 +1130,7 @@ function mapGestures(root){
  }
 }
 async function showMap(){
- const host=mainEl(),t=mapMode,places=[...(pair?.places||[])];
+ const host=mainEl(),t=mapMode,places=localPlaces();
  if(!window.L?.maplibreGL){
   host.innerHTML='<p class="loading">正在展开地图…</p>';
   try{await mapLibraries()}catch(e){if(host.isConnected)host.textContent=e.message;return}
@@ -1135,8 +1218,8 @@ async function showMap(){
    const fillColor=row.some(Boolean)?visitColor(row):neutral;
    if(cityAreas[i].options.fillColor!==fillColor)cityAreas[i].setStyle({fillColor})
   }
-  const pending=[...cityWrites.keys()].filter(k=>k.startsWith(me()+':')).length;
-  status.textContent=pending?'同步中 · '+pending:'';
+  const pending=jobs.pending().filter(j=>j.action.code).length;
+  status.textContent=pending?'待同步 · '+pending:'';
   m.querySelectorAll('.stats h3').forEach((el,i)=>{
    const n=visits.filter(v=>i?v[i-1]:v.every(Boolean)).length+' 座';
    if(el.textContent!==n)el.textContent=n
@@ -1144,7 +1227,7 @@ async function showMap(){
   refresh();
   cityLists(m)
  };
- map.on('moveend',refresh);refresh();if(cityWrites.size)map.updateCities([]);
+ map.on('moveend',refresh);refresh();if(jobs.pending().some(j=>j.action.code))map.updateCities([]);
 
  }else{
  map.setView(...(views[0]||[[34.38116,108.97183],16]));const point=mapTools(m,map,places);
@@ -1190,8 +1273,8 @@ function city(i){
  if(!me())return openLogin();
  const code=String(features[i].properties.adcode),mine=visits[i][people.indexOf(me())];
  let date='';
- if(cityWrites.has(me()+':'+code))return toast('这座城市正在同步');
- const original=pair?.visits?.[code]?.votes?.[me()];
+
+ const original=cityData(code)?.votes?.[me()];
  let choice=original;
  const changedDate=()=>date&&!mine?.includes(date);
  const changed=()=>changedDate()||choice!==original;
@@ -1248,13 +1331,14 @@ function city(i){
 function footContent(p,i,detail=false){
  const text=p.text==='未写评价'?'':p.text;
  const stamp=t=>new Date(t).toLocaleString('sv-SE').slice(0,16);
- const uploaded=p.createdAt?'上传 '+stamp(p.createdAt):'上传时间未知';
- const edited=p.updatedAt?'修改 '+stamp(p.updatedAt):'';
+ const uploaded=p.pending?(p.error?'待处理':'已存本机 · 待同步'):p.createdAt?'上传 '+stamp(p.createdAt):'上传时间未知';
+ const edited=!p.pending&&p.updatedAt?'修改 '+stamp(p.updatedAt):'';
  const summary=edited||uploaded;
  const compact=(p.updatedAt||p.createdAt)?summary.replace(/^上传 /,'').replace(String(new Date().getFullYear())+'-',''):summary;
  const header='<span class="footAuthor">'+avatar(p.owner)+'<span>'+esc(p.owner)+'<small class="footTimes" title="'+uploaded+(edited?' · '+edited:'')+'">'+
   (detail?uploaded+(edited?'<br>'+edited:''):compact)+'</small></span></span><span class="footLocation">'+esc(p.name)+'<small aria-label="'+p.score+' 星">'+'★'.repeat(p.score)+'</small></span>';
- const actions=(me()===p.owner?button('编辑','editFoot'+i,'plain')+button('删除','deleteFoot'+i,'plain'):'')+
+ const liked=p.likes?.includes(me());
+ const actions=p.pending?button('查看同步状态','syncFoot'+i,'plain'):button((liked?'♥':'♡')+' '+(p.likes?.length||'赞'),'likeFoot'+i,'likeFoot'+(liked?' liked':''))+(me()===p.owner?button('编辑','editFoot'+i,'plain')+button('删除','deleteFoot'+i,'plain'):'')+
   (!detail?button('评论'+(p.comments.length?' · '+p.comments.length:''),'commentFoot'+i,'commentFoot'):'');
  return (detail?'<div class="footHead">'+header+'</div>':button(header,'place'+i,'footHead'))+
  (text?'<p class="footText">'+esc(text)+'</p>':'')+
@@ -1264,8 +1348,23 @@ function footContent(p,i,detail=false){
 }
 function wireFoot(root,p,i,dialog){
  p.photos.forEach((_,j)=>bind(root,'photo'+i+'-'+j,()=>viewMedia(p.photos,j)));
+ bind(root,'syncFoot'+i,pendingPanel);
+ const like=$('[data-act=likeFoot'+i+']',root);
+ if(like){
+  let checked=!!p.likes?.includes(me());
+  like.setAttribute('aria-pressed',checked);
+  like.onclick=async()=>{
+   like.disabled=true;
+   const ok=await send({op:'likePlace',id:p.id,checked:!checked});
+   like.disabled=false;
+   if(ok){
+    checked=!checked;like.setAttribute('aria-pressed',checked);like.classList.toggle('liked',checked);
+    like.textContent=(checked?'♥ ':'♡ ')+(localPlaces().find(x=>x.id===p.id)?.likes?.length||'赞')
+   }
+  }
+ }
  bind(root,'commentFoot'+i,()=>place(p,true));
- if(p.owner!==me())return;
+ if(p.pending||p.owner!==me())return;
  bind(root,'editFoot'+i,()=>{dialog?.close();newPlace(p.coords,p.name,p)});
  bind(root,'deleteFoot'+i,()=>{
   const d=sheet('删除这条足迹？','<p>「'+esc(p.name)+'」及其照片和 '+p.comments.length+' 条评论将从双方的足迹中移除。</p>','<button type=button data-close>取消</button>'+button('确认删除','removeFoot','primary'));
@@ -1320,6 +1419,74 @@ function setupRating(d){
  draw(+(d.querySelector('[name=score]:checked')?.value||0))
 }
 const footDrafts=new Map();
+function photoReview(images,accept){
+ const chosen=new Set(images.keys());
+ const d=sheet('预览照片','<div class="footGrid reviewGrid">'+images.map((src,i)=>'<div class="footThumb"><img alt="预览第 '+(i+1)+' 张" '+mediaAttr(src)+'><button type="button" aria-label="选择第 '+(i+1)+' 张"></button></div>').join('')+'</div>','<button type=button data-close>取消</button>'+button('添加','apply','primary'));
+ const apply=$('[data-act=apply]',d);
+ function draw(){
+  apply.textContent='添加 · '+chosen.size;apply.disabled=!chosen.size;
+  d.querySelectorAll('.footThumb button').forEach((b,i)=>{
+   b.setAttribute('aria-pressed',chosen.has(i));b.textContent=chosen.has(i)?'✓':'';
+  })
+ }
+ d.querySelectorAll('.footThumb').forEach((el,i)=>{
+  const b=$('button',el),img=$('img',el);
+  img.tabIndex=0;img.setAttribute('role','button');
+  img.onclick=()=>viewMedia(images,i);
+  img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click()}};
+  b.onclick=()=>{if(chosen.has(i))chosen.delete(i);else chosen.add(i);draw()}
+ });
+ apply.onclick=()=>{d.close();accept(images.filter((_,i)=>chosen.has(i)))};
+ draw()
+}
+function wirePhotoOrder(grid,photos,draw){
+ grid.querySelectorAll('.footThumb').forEach((cell,i)=>{
+  const img=$('img',cell);
+  img.draggable=false;img.tabIndex=0;img.setAttribute('role','button');
+  img.oncontextmenu=e=>e.preventDefault();
+  img.onkeydown=e=>{
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();viewMedia(photos,i)}
+   if(e.altKey&&['ArrowRight','ArrowLeft'].includes(e.key)){
+    const j=i+(e.key==='ArrowRight'?1:-1);
+    if(j<0||j>=photos.length)return;
+    photos.splice(j,0,...photos.splice(i,1));draw();grid.querySelectorAll('img')[j].focus()
+   }
+  };
+  img.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   const x=e.clientX,y=e.clientY,rect=cell.getBoundingClientRect();
+   let drag=false,cancel=false,to=i;
+   img.setPointerCapture(e.pointerId);
+   const timer=setTimeout(()=>{
+    drag=true;cell.classList.add('held');navigator.vibrate?.(10)
+   },320);
+   img.onpointermove=v=>{
+    if(v.pointerId!==e.pointerId)return;
+    const dx=v.clientX-x,dy=v.clientY-y;
+    if(!drag){if(Math.hypot(dx,dy)>10){clearTimeout(timer);cancel=true}return}
+    cell.style.transform='translate('+dx+'px,'+dy+'px) scale(1.05)';
+    let distance=Infinity;
+    [...grid.children].forEach((el,j)=>{
+     const r=j===i?rect:el.getBoundingClientRect();
+     const d=Math.hypot(v.clientX-r.left-r.width/2,v.clientY-r.top-r.height/2);
+     if(d<distance){distance=d;to=j}
+    });
+    [...grid.children].forEach((el,j)=>el.classList.toggle('target',j===to&&j!==i))
+   };
+   img.onpointerup=img.onlostpointercapture=img.onpointercancel=v=>{
+    if(v.pointerId!==e.pointerId)return;
+    clearTimeout(timer);
+    img.onpointermove=img.onpointerup=img.onpointercancel=img.onlostpointercapture=null;
+    cell.style.transform='';cell.classList.remove('held');
+    grid.querySelector('.target')?.classList.remove('target');
+    if(v.type!=='pointerup'||cancel)return;
+    if(!drag)return viewMedia(photos,i);
+    if(i!==to){photos.splice(to,0,...photos.splice(i,1));draw()}
+   }
+  }
+ })
+}
+
 function newPlace(coords,name='',entry=null,restore=true){
  const key=entry?.id||'new',owner=me(),draft=footDrafts.get(key);
  if(restore&&draft){
@@ -1332,8 +1499,10 @@ function newPlace(coords,name='',entry=null,restore=true){
 
  if(!me())return openLogin();
  const photos=[...(draft?.photos||entry?.photos||[])];
- const d=form(entry?'编辑足迹':'标记足迹','<div class="placeForm"><div class="row between"><small class="pinCoord">'+coords.map(v=>v.toFixed(5)).join('，')+'</small>'+button('调整位置','moveFoot','plain')+'</div>'+field('地点','<input required name=name maxlength=45 placeholder="为这个地方起个名字" value="'+esc(name.slice(0,45))+'">')+ratingField(entry?.score)+field('感受','<textarea name=text placeholder="这次最想记住什么？" maxlength=701>'+esc(entry?.text==='未写评价'?'':entry?.text||'')+'</textarea>')+'<div class="footGrid"></div><label class="addPhoto"><span></span><input type=file accept="image/*,.heic,.heif" multiple></label></div>',async(v,d)=>{
+ const d=form(entry?'编辑足迹':'标记足迹','<div class="placeForm"><div class="row between"><small class="pinCoord">'+coords.map(v=>v.toFixed(5)).join('，')+'</small>'+button('调整位置','moveFoot','plain')+'</div>'+field('地点','<input required name=name maxlength=45 placeholder="为这个地方起个名字" value="'+esc(name.slice(0,45))+'">')+ratingField(entry?.score)+field('感受','<textarea name=text placeholder="这次最想记住什么？" maxlength=701>'+esc(entry?.text==='未写评价'?'':entry?.text||'')+'</textarea>')+'<div class="footGrid orderPhotos"></div><label class="addPhoto"><span></span><input type=file accept="image/*,.heic,.heif" multiple></label></div>',async(v,d)=>{
   if(busy)return;
+  if(owner!==me())return toast('账号已切换，请重新打开');
+  if(!v.name.trim())return toast('请填写地点');
   await send({op:entry?'editPlace':'place',operationId, id:entry?.id,version:entry?.version||0,coords,name:v.name,text:v.text,score:+v.score,photos:[...photos]},d);if(!d.open)footDrafts.delete(key)
  });
  const operationId=draft?.operationId||crypto.randomUUID();
@@ -1364,7 +1533,11 @@ function newPlace(coords,name='',entry=null,restore=true){
  const warning=document.createElement('small');warning.setAttribute('role','alert');$('.placeForm',d).append(warning);
  let busy=false;
  function draw(){
-  grid.innerHTML=photos.map((src,j)=>'<div class="footThumb"><img alt="照片 '+(j+1)+'" '+mediaAttr(src)+'><button type="button" aria-label="移除照片 '+(j+1)+'">×</button></div>').join('');
+  grid.innerHTML=photos.map((src,j)=>'<div class="footThumb"><img alt="照片 '+(j+1)+'"><button type="button" aria-label="移除照片 '+(j+1)+'">×</button></div>').join('');
+  grid.querySelectorAll('img').forEach((img,i)=>{
+   if(photos[i].startsWith('media:'))img.dataset.media=photos[i];else img.src=photos[i]
+  });
+  wirePhotoOrder(grid,photos,draw);
   grid.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>{photos.splice(j,1);draw()});
   $('.addPhoto span',d).textContent=photos.length===9?'已满 9 张，移除后可添加':'＋ 添加照片 · '+photos.length+' / 9';
   file.disabled=photos.length>=9
@@ -1373,11 +1546,12 @@ function newPlace(coords,name='',entry=null,restore=true){
   const files=[...file.files];file.value='';
   warning.textContent='';if(photos.length+files.length>9){warning.textContent='每条足迹最多 9 张照片，请减少选择数量。';return}
   busy=true;stash.disabled=save.disabled=file.disabled=true;grid.inert=true;
-  try{const added=[];for(const f of files)added.push(await originalFile(f));photos.push(...added)}
+  try{const added=[];for(const f of files)added.push(await originalFile(f));if(d.open&&owner===me()&&added.length)photoReview(added,selected=>{if(d.open){photos.push(...selected);draw()}})}
   catch(e){warning.textContent=e.message}finally{busy=false;grid.inert=stash.disabled=save.disabled=false;draw()}
  };draw()
 }
 function place(p,focus=false){
+ if(p.pending){const view=sheet('本机足迹',footContent(p,'local',true));wireFoot(view,p,'local',view);return}
  const d=form('足迹详情',footContent(p,'detail',true)+'<textarea class="footReply" required name=text maxlength=701 placeholder="给这条足迹写评论"></textarea>',(v,d)=>send({op:'comment',id:p.id,text:v.text},d),'发送评论');
  wireFoot(d,p,'detail',d);if(focus)$('textarea',d).focus()
 }
@@ -1385,15 +1559,16 @@ function place(p,focus=false){
 function withScene(style={}){return !style.photo&&[0,1,2,4,5].includes(style.scene)?{...style,photo:'./assets/sample'+style.scene+'.jpg'}:style}
 function scenePicker(box,style,onchange,ratio=5/3,showColors=true){
  function draw(){
- box.innerHTML='<h3 class=sheet-title>背景图片</h3><div class=sceneGrid>'+[[5,'星空'],[0,'湖畔'],[1,'山谷'],[4,'落日'],[2,'远行']].map(([i,n])=>button('<img src="./assets/sample'+i+'.jpg">'+n,'scene'+i,style.scene===i&&!style.photo?'chosen':'')).join('')+button(style.photo?'更换照片':'选择照片','pic',style.photo?'chosen':'')+ '</div>'+(withScene(style).photo?`${field('高斯模糊 · 0 为清晰',`<input id="card-blur" aria-label="照片高斯模糊" type="range" min="0" max="30" value="${style.blur||0}"><output id="blur-value">${style.blur||0} / 30</output>`)}${field('照片遮罩 · 保持文字清晰',`<input id="shade" type="range" min="15" max="80" value="${style.shade||40}" aria-label="照片遮罩">`)}${button('移除图片，使用底色','remove-photo','full')}`:'')+(showColors?'<h3 class=sheet-title>底色</h3><div class=swatches>'+COLORS.map((c,i)=>'<button type=button data-swatch="'+i+'" aria-label="'+THEMES[i]+'" style="background:'+c+'" class="'+((style.theme||0)===i?'chosen':'')+'"></button>').join('')+'</div>':'');
+ box.innerHTML='<h3 class=sheet-title>背景图片</h3><div class=sceneGrid>'+[[5,'星空'],[0,'湖畔'],[1,'山谷'],[4,'落日'],[2,'远行']].map(([i,n])=>button('<img src="./assets/sample'+i+'.jpg">'+n,'scene'+i,style.scene===i&&!style.photo?'chosen':'')).join('')+button(style.photo?'更换照片':'选择照片','pic',style.photo?'chosen':'')+ '</div>'+(withScene(style).photo?`${field('高斯模糊 · 0 为清晰',`<input id="card-blur" aria-label="照片高斯模糊" type="range" min="0" max="30" value="${style.blur||0}"><output id="blur-value">${style.blur||0} / 30</output>`)}${field('照片遮罩 · 保持文字清晰',`<input id="shade" type="range" min="15" max="80" value="${style.shade||40}" aria-label="照片遮罩">`)}${button('移除图片，使用底色','remove-photo','full')}`:'')+(showColors?'<div class="row between"><h3 class=sheet-title>底色</h3>'+button('调整配色','customColors','plain')+'</div><div class=swatches>'+cardPalette().map((c,i)=>'<button type=button data-swatch="'+i+'" aria-label="'+THEMES[i]+'" style="background:'+c+'" class="'+((style.theme||0)===i?'chosen':'')+'"></button>').join('')+'</div>':'');
  const update=()=>{draw();onchange()};
+ bind(box,'customColors',()=>editCardPalette(update));
  bind(box,'remove-photo',()=>{delete style.photo;delete style.scene;delete style.photoRef;update();});const blur=$('#card-blur',box);if(blur)blur.oninput=()=>{style.blur=+blur.value;$('#blur-value',box).textContent=blur.value+' / 30';onchange();};const shade=$('#shade',box);if(shade)shade.oninput=()=>{style.shade=+shade.value;onchange();};
  for(let i of [0,1,2,4,5])bind(box,'scene'+i,()=>{delete style.photo;delete style.photoRef;style.scene=i;update()});
  bind(box,'pic',()=>cropPhoto(ratio,photo=>{delete style.scene;delete style.photoRef;style.photo=photo;update()}));
  box.querySelectorAll('[data-swatch]').forEach(b=>b.onclick=()=>{style.theme=+b.dataset.swatch;update()})
  }draw()
 }
-const prefKeys=['names','partnerName','appearance','customTags','anniversaryDetailStyle','milestoneLibrary','widgetDefault'];
+const prefKeys=['cardColors','names','partnerName','appearance','customTags','anniversaryDetailStyle','milestoneLibrary','widgetDefault'];
 const initializingPrefs=new Set();let queue=Promise.resolve(),mediaMemory=new Map();
 const pendingPrefs=new Map();
 const accentKey=id=>'pending-accent:'+id;
@@ -1424,7 +1599,7 @@ async function flushAccent(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushAccent()});
 window.addEventListener('online',flushAccent);
-function savePrefs(a,b){let changes={};for(let k of prefKeys)if(JSON.stringify(a[k])!==JSON.stringify(b[k]))changes[k]=clone(b[k]??null);if(Object.keys(changes).length)syncPrefs(changes)}
+function savePrefs(a,b){let changes={};for(let k of prefKeys)if(JSON.stringify(a[k])!==JSON.stringify(b[k]))changes[k]=clone(b[k]??null);if(changes.cardColors){jobs.add({op:'prefs',patch:{cardColors:changes.cardColors}}).catch(tip);delete changes.cardColors}if(Object.keys(changes).length)syncPrefs(changes)}
 window.addEventListener('favorites',e=>syncPrefs({favorites:e.detail}));
 function syncPrefs(patch){
  const id=me();if(!id)return;
@@ -1444,13 +1619,15 @@ function syncPrefs(patch){
  }).catch(tip).finally(()=>{for(const k of keys)if(latest(k))pendingPrefs.delete(id+':'+k)})
 }
 async function packMedia(a){
+ const owner=accountId();
+ function same(){if(!owner||accountId()!==owner)throw Error('账号已切换')}
  async function pack(src){if(!src?.startsWith('data:image/'))return src;let key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(src))),n=>n.toString(16).padStart(2,'0')).join('');
- let path='/api/duo?media='+key;const check=await cloud.request(path+'&check=1');
+ same();let path='/api/duo?media='+key;const check=await cloud.request(path+'&check=1');
  if(!check.exists){
   const total=Math.ceil(src.length/524288);
-  for(let i=0;i<total;i++)if(!check.parts.includes(i))await cloud.request(path+'&part='+i,'POST',{total,chunk:src.slice(i*524288,(i+1)*524288)})
+  for(let i=0;i<total;i++){same();if(!check.parts.includes(i))await cloud.request(path+'&part='+i,'POST',{total,chunk:src.slice(i*524288,(i+1)*524288)})}
  }
- mediaMemory.set('media:'+key,src);try{let cache=await caches.open('duo-photos-'+me());await cache.put('/cached-photo/'+key,new Response(src))}catch{}return 'media:'+key}
+ same();mediaMemory.set('media:'+key,src);try{let cache=await caches.open('duo-photos-'+me());await cache.put('/cached-photo/'+key,new Response(src))}catch{}return 'media:'+key}
  if(a.src)a.src=await pack(a.src);
  if(a.photos)for(let i=0;i<a.photos.length;i++)a.photos[i]=await pack(a.photos[i]);
  for(const x of [a.patch?.widgetDefault,a.patch?.widgetDefault?.ownStyle])if(x?.photo)x.photo=await pack(x.photo)
@@ -1474,7 +1651,7 @@ async function receive(v){
  if(localStorage.getItem(accentKey(id))===null&&typeof prefs.accent==='string'&&/^(#[a-f0-9]{6})?$/i.test(prefs.accent)&&prefs.accent!==(localStorage.getItem('duoAccent')||'')){
   localStorage.setItem('duoAccent',prefs.accent);paintAccent()
  }
- let next={...state},changed=false;for(let k of prefKeys)if(k in prefs&&!pendingPrefs.has(id+':'+k)&&state[k]!==prefs[k]&&JSON.stringify(state[k])!==JSON.stringify(prefs[k])){next[k]=prefs[k];changed=true}
+ let next={...state},changed=false;for(let k of prefKeys)if(k in prefs&&!(k==='cardColors'&&queued('prefs').length)&&!pendingPrefs.has(id+':'+k)&&state[k]!==prefs[k]&&JSON.stringify(state[k])!==JSON.stringify(prefs[k])){next[k]=prefs[k];changed=true}
  if(changed){await storage.write('root',structuredClone(next));state=next;widgets();applyTheme();prefsChanged=true}
  }
  if(id===me()&&(!pair||pair.rev<v.rev)){
@@ -1485,7 +1662,7 @@ async function receive(v){
  if(v.palette){
   document.querySelectorAll('.mapSample i').forEach((chip,i)=>chip.style.background=tripColors()[i]);
  }
- if(v.places||v.avatars)atlas?.updatePlaces?.(pair.places||[],!!v.avatars);
+ if(v.places||v.avatars)atlas?.updatePlaces?.(localPlaces(),!!v.avatars);
  if(v.visits||v.palette)atlas?.updateCities?.(Object.keys(v.visits||{}),!!v.palette);
  await idbPair(id,pair).catch(()=>{})}
  return prefsChanged
@@ -1527,7 +1704,7 @@ function compactWishDates(dates){
   .map(([k,v])=>'<span>'+k+'：'+esc(v.split(' ')[0])+'</span>').join('')
 }
 function drawWishes(m){
- const all=[...(pair?.wishes||[])].sort(wishOrder),finished=all.filter(w=>w.done.length===2);
+ const all=[...(pair?.wishes||[]),...queued("wish").map(j=>({id:j.action.operationId,createdAt:j.created,owner:me(),name:j.action.name,pending:true,done:[],locks:[]}))].sort(wishOrder),finished=all.filter(w=>w.done.length===2);
  m.insertAdjacentHTML('beforeend','<section class="wishBoard"><div class="wishHead"><div class="row between"><h2>一起实现</h2><small>已完成 '+finished.length+' / '+all.length+'</small></div><progress max="'+(all.length||1)+'" value="'+finished.length+'"></progress><label class="wishSearch">'+searchGlyph+'<input type="search" placeholder="搜索心愿、创建人或日期" aria-label="搜索心愿"></label><div class="wishTabs">'+['全部','未完成','已完成'].map((name,i)=>button(name,'wf'+i)).join('')+'</div></div><div class="wishList"></div></section>');
  const head=$('.wishHead',m),input=$('input',head),list=$('.wishList',m),tabs=[...head.querySelectorAll('button')];
  input.value=wishQuery;input.oninput=()=>{wishQuery=input.value;draw()};
@@ -1544,12 +1721,13 @@ function drawWishes(m){
    const dates=wishDates(w);
    if(!matchesText([w.name,w.owner,...dates.map(x=>x[1])],wishQuery.trim()))continue;
    const a=document.createElement('article');
-   const desc=w.deleteRequest?(w.owner===me()?'待处理删除申请':'已申请删除'):complete?'已实现':checked?'等对方确认':w.done.length?'等你确认':'待两人确认';
+   const desc=w.pending?'待同步':w.deleteRequest?(w.owner===me()?'待处理删除申请':'已申请删除'):complete?'已实现':checked?'等对方确认':w.done.length?'等你确认':'待两人确认';
    a.className='panel task'+(complete?' achieved':'');
    a.innerHTML=button(checked?'✓':'','done','tick'+(checked?' ticked':''))+'<div class="grow"><strong>'+esc(w.name)+'</strong><div class="taskMeta">'+avatar(w.owner)+esc(w.owner)+'<span>·</span>'+desc+(complete?'<span>· 历时 '+esc(dates.at(-1)[1])+'</span>':'')+(w.locks.length?ic('lock'):'')+'</div><div class="wishDates">'+compactWishDates(dates)+'</div></div>'+button('','more','plain');
    const check=$('[data-act=done]',a),more=$('[data-act=more]',a);
    more.setAttribute('aria-label','心愿详情');
    check.setAttribute('aria-label',checked?'撤销我的确认':'确认完成');check.setAttribute('aria-pressed',checked);
+   if(w.pending){check.disabled=true;a.onclick=pendingPanel;list.append(a);continue}
    check.onclick=()=>{
     const act=async()=>{
      if(check.disabled)return;check.disabled=true;check.classList.add('savingWish');
@@ -1860,6 +2038,11 @@ boot();
 function widgets(){
  if(!window.LoveNative)return;
  let {events,featured,widgetDefault,names,appearance,milestoneLibrary}=state;
+ const custom=x=>x&&state.cardColors?{...x,personalTone:cardTone(x),paleInk:paleInk(x)}:x;
+ if(state.cardColors){
+  events=events.map(x=>({...x,cardStyle:custom(x.cardStyle||{})}));
+  if(widgetDefault)widgetDefault={...custom(widgetDefault),ownStyle:custom(widgetDefault.ownStyle)}
+ }
  let body=JSON.stringify({events,featured,widgetDefault,names,appearance,milestoneLibrary});
  if(body!==widgetSnapshot&&LoveNative.widgets(body))widgetSnapshot=body;
 }
