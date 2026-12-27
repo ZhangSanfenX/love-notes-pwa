@@ -317,7 +317,7 @@ dialog::-webkit-scrollbar,dialog *::-webkit-scrollbar,textarea::-webkit-scrollba
 .countDot{display:inline-block;border-radius:20px;padding:1px 6px;color:white;background:var(--accent);margin-left:6px}
 #atlas .placePopup .leaflet-popup-content-wrapper{border-radius:19px;background:var(--paper);color:var(--ink);box-shadow:0 7px 28px #19203430}
 #atlas .placePopup .leaflet-popup-tip{background:var(--paper)}
-#atlas .compactPin .leaflet-popup-content{margin:9px 11px 9px;width:max-content!important;min-width:122px;max-width:min(200px,100vw - 108px)}
+#atlas .compactPin .leaflet-popup-content{margin:11px 11px 9px;width:max-content!important;min-width:122px;max-width:min(200px,100vw - 108px)}
 #atlas .compactPin .pinPopup{gap:6px;grid-template-columns:auto}
 #atlas .compactPin .pinPopup b{padding:0 30px;line-height:22px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #atlas .compactPin .pinPopup button{margin:4px 0 0;border-radius:16px;min-height:44px}
@@ -456,6 +456,9 @@ dialog .modal-head button[aria-label="关闭"],#atlas .placePopup a.leaflet-popu
 dialog .modal-head button[aria-label="关闭"]{position:relative;margin-right:-5px}
 dialog.lightbox .modal-head button[aria-label="关闭"]{--disc:#ffffff26;color:white;margin-right:0}
 #atlas .placePopup a.leaflet-popup-close-button{--cross:16px;--disc:var(--soft);background:radial-gradient(circle,var(--disc) 13px,transparent 14px);top:0;right:0}
+#atlas .compactPin a.leaflet-popup-close-button{--cross:13px;background:none;color:var(--muted);transition:color .14s,transform .14s}
+#atlas .compactPin a.leaflet-popup-close-button:is(:hover,:focus-visible,:active){color:var(--ink)}
+#atlas .compactPin a.leaflet-popup-close-button::before,#atlas .compactPin a.leaflet-popup-close-button::after{height:1.5px}
 #atlas .placePopup .leaflet-popup-close-button span{display:none}
 dialog :is(.photo-tile,.footThumb) button[aria-label^="移除照片"]{
  --cross:16px;display:grid;place-items:center;top:0;right:0;min-width:36px;width:36px;min-height:36px;height:36px;padding:0;font-size:0;color:#fff;
