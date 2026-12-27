@@ -1308,7 +1308,9 @@ async function showMap(){
      marker.setLatLng(p.coords).setIcon(L.divIcon({className:'spot',iconSize:[104,34],iconAnchor:[52,34],html:'<b>♥ '+esc(p.name)+'</b>'})).addTo(map)
     }
     const samePhotos=item&&item.photos.length===p.photos.length&&item.photos.every((src,j)=>src===p.photos[j]);
-    if(samePhotos&&!avatars&&item.comments===p.comments&&
+    const sameComments=item&&(item.comments===p.comments||item.comments.length===p.comments.length&&
+     p.comments.slice(-2).every((c,j,last)=>{const previous=item.comments[item.comments.length-last.length+j];return c.owner===previous.owner&&c.text===previous.text}));
+    if(samePhotos&&!avatars&&sameComments&&
        ['owner','name','text','score','version','createdAt','updatedAt','pending','error'].every(k=>item[k]===p[k])){
      paintFootLike($('.likeFoot',row),p);
     }else{
@@ -1417,7 +1419,32 @@ function paintFootLike(like,place){
  const checked=!!place.likes?.includes(me());
  like.setAttribute('aria-pressed',checked);
  like.classList.toggle('liked',checked);
- like.textContent=(checked?'♥ ':'♡ ')+likeLabel(place)
+ const label=String(likeLabel(place));
+ if(like.dataset.likeLabel===label&&like.firstElementChild?.textContent===(checked?'♥':'♡'))return;
+ like.dataset.likeLabel=label;
+ const heart=document.createElement('span');
+ heart.className='footHeart';
+ const glyph=document.createElement('span');glyph.textContent=checked?'♥':'♡';heart.append(glyph);
+ like.replaceChildren(heart,' '+label)
+}
+function celebrateLike(like,both){
+ if(!like.isConnected||quietMotion())return;
+ const heart=like.firstElementChild;
+ if(!both){
+  heart.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:270});
+  return
+ }
+ heart.classList.add('heartbeat');
+ // Stagger the two pulses and fan the hearts away from the count.
+ const burst=document.createElement('span');
+ burst.className='loveBurst';burst.setAttribute('aria-hidden','true');
+ for(const [x,y,size,delay,tilt] of [[-21,-34,10,80,-24],[9,-52,13,115,14],[36,-32,9,155,23],[-8,-63,8,310,-14],[23,-43,11,346,18],[-25,-50,8,398,-18],[47,-46,7,425,20]]){
+  const dot=document.createElement('i');
+  dot.style.cssText='--x:'+x+'px;--y:'+y+'px;--tilt:'+tilt+'deg;font-size:'+size+'px;animation-delay:'+delay+'ms';
+  burst.append(dot)
+ }
+ heart.append(burst);
+ setTimeout(()=>{burst.remove();heart.classList.remove('heartbeat')},1250)
 }
 function wireFoot(root,p,i,dialog){
  p.photos.forEach((_,j)=>bind(root,'photo'+i+'-'+j,()=>viewMedia(p.photos,j)));
@@ -1428,8 +1455,12 @@ function wireFoot(root,p,i,dialog){
   like.onclick=async()=>{
    like.disabled=true;
    try{
-    const ok=await send({op:'likePlace',id:p.id,checked:like.getAttribute('aria-pressed')!=='true'});
-    if(ok&&dialog?.open)paintFootLike(like,localPlaces().find(x=>x.id===p.id))
+    const checked=like.getAttribute('aria-pressed')!=='true';
+    const ok=await send({op:'likePlace',id:p.id,checked});
+    if(!ok)return;
+    const current=localPlaces().find(x=>x.id===p.id);
+    if(dialog?.open)paintFootLike(like,current);
+    if(checked&&current?.likes?.includes(me()))celebrateLike(like,current.likes.length===2)
    }finally{like.disabled=false}
   }
  }

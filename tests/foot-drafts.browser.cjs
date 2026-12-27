@@ -186,25 +186,38 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    testing.refreshPlaces()
   });
   const like=p.locator('#footRows .likeFoot');
-  await like.scrollIntoViewIfNeeded();
+  await like.evaluate(el=>el.scrollIntoView({block:'center'}));
   await p.evaluate(async()=>{window.originalImage=document.querySelector('#footRows img[alt^="足迹照片"]');await originalImage.decode()});
   for(const value of ['true','false']){
    await like.click();await p.waitForFunction(v=>document.querySelector('#footRows .likeFoot').getAttribute('aria-pressed')===v,value);
    assert.ok(await p.evaluate(()=>originalImage.isConnected),'like must preserve the photo node');
+   assert.equal(await like.locator('.loveBurst i').count(),value==='true'?7:0);
+   if(value==='true'){
+    await p.evaluate(()=>{window.burst=document.querySelector('.loveBurst');testing.refreshPlaces()});
+    assert.ok(await p.evaluate(()=>burst.isConnected));
+    await like.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await p.waitForTimeout(420);await shot('likeBeat')
+   }
    const count=await like.textContent();
    assert.match(count,value==='true'?/^♥ (322|314|520|701|71|999|279)$/:/^♡ 1$/);
    await p.evaluate(()=>testing.refreshPlaces(true));
    assert.equal(await like.textContent(),count);
+   assert.equal(await like.locator('.loveBurst').count(),0);
    assert.ok(await p.evaluate(()=>originalImage.isConnected),'sync must preserve the photo node')
   }
   await act('commentFootdemo');
   const detailLike=p.locator('dialog[open] .likeFoot');
   await detailLike.click();await p.waitForSelector('dialog[open] .likeFoot[aria-pressed=true]');
   assert.equal(await like.getAttribute('aria-pressed'),'true');
+  assert.equal(await detailLike.locator('.loveBurst i').count(),7);
+  assert.equal(await like.locator('.loveBurst').count(),0);
   await p.click('dialog[open] .modal-head [data-close]');
   await p.evaluate(()=>{testing.statePair.places[0].comments=[{owner:'CSX',text:'喜欢'}];testing.refreshPlaces()});
   assert.ok(await p.evaluate(()=>originalImage.isConnected));
   assert.match(await p.textContent('#footRows .footComment'),/喜欢/);
+  await like.click();await p.waitForSelector('#footRows .likeFoot[aria-pressed=false]');
+  await p.evaluate(()=>{testing.statePair.places[0].likes=[];testing.refreshPlaces()});
+  await like.click();await p.waitForSelector('#footRows .likeFoot[aria-pressed=true]');
+  assert.equal(await like.locator('.loveBurst').count(),0);
   await p.evaluate(()=>{testing.statePair.places[0].photos=['./assets/sample1.jpg'];testing.refreshPlaces()});
   assert.ok(await p.evaluate(()=>!originalImage.isConnected),'changed photos must update');
   await p.evaluate(()=>testing.journal());
