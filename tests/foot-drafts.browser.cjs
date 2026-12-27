@@ -45,7 +45,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await p.locator('.orderPhotos img').count(),1);
   await act('stashFoot');await fab();await act('create');await act('searchInstead');
   await p.fill('#searchCity','西安');await p.fill('.placeSearch [type=search]','陕西科技大学');await p.click('.placeSearch .primary');
-  await p.click('#found .result');await p.waitForTimeout(500);await shot('named');await act('pin');assert.equal(await name.inputValue(),'陕西科技大学西安校区');
+  await p.click('#found .result');await p.waitForSelector('.footEditor');assert.equal(await name.inputValue(),'陕西科技大学西安校区');
   await act('moveFoot');await shot('adjust');await act('findPin');
   assert.equal(await p.locator('[data-act=searchMap]').count(),0);
   await p.fill('#searchCity','西安');await p.fill('.placeSearch [type=search]','陕西科技大学');await p.click('.placeSearch .primary');

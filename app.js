@@ -2134,7 +2134,7 @@ function mapTools(m,map,places){
   const c=map.getCenter().wrap();
   pickFootLocation([c.lat,c.lng],(coords,label)=>{
    if(!m.isConnected||atlas!==map)return;
-   search?.close();point(coords,label||'地图选点',!label);newPlace(coords,label,null,null,!!label)
+   search?.close();newPlace(coords,label,null,null,!!label)
   },map.getZoom(),!!search)
  }
  point.start=()=>{
@@ -2142,7 +2142,7 @@ function mapTools(m,map,places){
   ++seq;
   const d=sheet('新增足迹','<p class="locQuestion">用你现在的位置记录足迹吗？</p>',button('搜索地点','searchInstead')+button('用当前位置','useCurrent','primary'));
   d.classList.add('footOwned');
-  bind(d,'searchInstead',()=>{d.close();searchPlaces()});
+  bind(d,'searchInstead',()=>{d.close();searchPlaces(true)});
   bind(d,'useCurrent',async ev=>{
    const b=ev.currentTarget;b.disabled=true;b.textContent='定位中…';
    let coords;
@@ -2154,16 +2154,16 @@ function mapTools(m,map,places){
   })
  };
  bind(m,'lookup',()=>searchPlaces());
- function searchPlaces(){
+ function searchPlaces(create=false){
   ++seq;
-  openPlaceSearch(places,point,manual)
+  openPlaceSearch(places,create?(coords,name)=>newPlace(coords,name,null,null,!!name):point,manual)
  }
  return point;
 }
 function openPlaceSearch(places,point,manual){
 
   if(!me())return openLogin();
-  const d=sheet('查找地点','<div class="placeSearch"><div class="cityField"><span>城市</span><input id=searchCity aria-label="搜索城市" autocomplete=off enterkeyhint=next placeholder="留空搜附近"><button type=button id=nearby>附近</button></div><div id=cityOptions hidden></div><div class="row"><input class=grow type=search maxlength=100 required placeholder="商铺、地标或足迹"><button class=primary>搜索</button></div>'+button('◎  在地图上选点','searchMap','chooseOnMap')+'</div><p class=help id=provider>点击搜索才联网。未指定城市时仅定位一次。</p><div id=found></div>');
+  const d=sheet('查找地点','<div class="placeSearch"><div class="cityField"><span>城市</span><input id=searchCity aria-label="搜索城市" autocomplete=off enterkeyhint=next placeholder="留空优先附近"><button type=button id=nearby>不限城市</button></div><div id=cityOptions hidden></div><div class="row"><input class=grow type=search maxlength=100 required placeholder="商铺、地标或足迹"><button class=primary>搜索</button></div>'+button('◎  在地图上选点','searchMap','chooseOnMap')+'</div><p class=help id=provider>点击搜索才联网。未指定城市时仅定位一次。</p><div id=found></div>');
   const box=$('#found',d),input=$('input[type=search]',d),cityInput=$('#searchCity',d),submit=$('.primary',d);
   let requestId=0;
   let boundaries;
@@ -2238,25 +2238,25 @@ function openPlaceSearch(places,point,manual){
   });
   $('form',d).onsubmit=async e=>{
    e.preventDefault();const query=input.value.trim(),city=cityInput.value.trim();if(!query||submit.disabled)return;
-   const id=++requestId,seen=new Set(),exclude=[];let source,page=1,near,cityId;
+   const id=++requestId,seen=new Set(),exclude=[];let source,page=1,near,cityId,nationwide=false;
    submitted=true;choices.hidden=true;document.activeElement?.blur();submit.disabled=true;box.replaceChildren();
    const active=()=>d.open&&id===requestId;
    async function next(btn){
     if(!active())return;
     if(btn){btn.disabled=true;btn.textContent='查找中…'}
     try{
-     const data=await cloud.request('/api/search-place','POST',{query,cityId,near,page,source,exclude});
+     const data=await cloud.request('/api/search-place','POST',{query,cityId,near:nationwide?undefined:near,nationwide,page,source,exclude});
      if(!active())return;
-     btn?.remove();source=data.source;page++;
+     btn?.remove();source=data.source;page++;nationwide ||= !!data.nationwide;
      if(source==='osm'&&['limit','expired','error','platform','invalidKey','off','busy'].includes(data.reason))mapNotice(data.reason,providerHint[data.reason]);
      if(data.unavailable)throw Error('搜索服务暂不可用，请在地图上点选。');
-     info.textContent=(city||'当前位置附近')+' · '+(source==='amap'?'高德地图':(providerHint[data.reason]?providerHint[data.reason]+' · ':'')+'© OpenStreetMap 贡献者 · Nominatim');
+     info.textContent=(city||(nationwide?'全国搜索':'附近优先'))+' · '+(source==='amap'?'高德地图':(providerHint[data.reason]?providerHint[data.reason]+' · ':'')+'© OpenStreetMap 贡献者 · Nominatim');
      for(const x of data.rows){
       if(x.ref)exclude.push(x.ref);
       const key=x.coords.join(',')+x.name;if(seen.has(key))continue;
       seen.add(key);row(x.name,x.coords)
      }
-     if(!box.children.length)box.textContent='附近未找到匹配地点，试试街道名或其他关键词。';
+     if(!box.children.length)box.textContent='未找到匹配地点，试试街道名或其他关键词。';
      if(data.more){
       const more=document.createElement('button');more.type='button';more.className='morePlace';more.textContent='加载更多';more.onclick=()=>next(more);box.append(more)
      }
@@ -2268,12 +2268,12 @@ function openPlaceSearch(places,point,manual){
      const found=options.find(x=>x.name===city)||options.find(x=>x.name===city+'市');
      if(!found)throw Error('请从城市列表中选择完整城市名。');
      cityId=found.adcode;
-    }else{submit.textContent='定位中';near=await locate()}
+    }else{submit.textContent='定位中';near=await locate().catch(()=>null);nationwide=!near}
     if(!active())return;
     submit.textContent='查找中';
     for(const p of places){
      if(!p.name.toLowerCase().includes(query.toLowerCase()))continue;
-     if(near?Math.hypot(p.coords[0]-near[0],(p.coords[1]-near[1])*Math.cos(near[0]*Math.PI/180))<.225:insideCity(p.coords,cityId)){
+     if(near?Math.hypot(p.coords[0]-near[0],(p.coords[1]-near[1])*Math.cos(near[0]*Math.PI/180))<.225:!cityId||insideCity(p.coords,cityId)){
       row(p.name,p.coords)
      }
     }
