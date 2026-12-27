@@ -162,6 +162,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await name.inputValue(),'已有名称');assert.ok(await strip.isHidden());
   await name.fill('');await p.waitForSelector('.nearNames button');
   assert.deepEqual(await p.evaluate(()=>window.lastNear),[31,111]);
+  if(process.env.HEIC_TEST_FILE){
+   await p.setInputFiles('.footEditor input[type=file]',process.env.HEIC_TEST_FILE);
+   await p.waitForFunction(()=>document.querySelector('.footEditor .footThumb img')?.naturalWidth>0);
+   await p.locator('.footEditor .footThumb').first().click();
+   await p.waitForFunction(()=>document.querySelector('.film img')?.naturalWidth>0);
+   assert.match(await p.getAttribute('[data-gallery-save]','href'),/^data:image\/heic;/)
+  }
   assert.deepEqual(errors,[]);console.log('PASS drafts, restart, photo, accounts, GPS, manual fallback, search name, DMS, capacity, removal')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

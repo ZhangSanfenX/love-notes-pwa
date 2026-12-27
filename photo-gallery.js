@@ -1,4 +1,4 @@
-import {compatiblePreview} from './compatible-photos.js';
+import {compatiblePreview,displaySource,mediaPreview} from './compatible-photos.js';
 
 export function openPhotoGallery(sheet,photos,start=0,resolve=src=>src){
  if(!photos.length)return;
@@ -37,7 +37,11 @@ export function openPhotoGallery(sheet,photos,start=0,resolve=src=>src){
   const s={el,img};slides.set(i,s);
   img.alt='照片 '+(i+1);img.draggable=false;label.textContent='加载中…';el.append(img,label);film.append(el);
   try{
-   const src=await resolve(photos[i]);if(!el.isConnected)return;
+   const ref=photos[i];
+   const preview=typeof ref==='string'&&ref.startsWith('media:')&&await mediaPreview(ref);
+   if(!el.isConnected)return;
+   if(preview){img.onload=()=>label.remove();img.src=preview}
+   const src=await resolve(ref);if(!el.isConnected)return;
    s.src=src;footer();
    img.onload=()=>label.remove();
    img.onerror=async()=>{
@@ -46,7 +50,7 @@ export function openPhotoGallery(sheet,photos,start=0,resolve=src=>src){
      img.onerror=()=>label.textContent='无法预览，请保存原图';img.src=preview
     }catch{label.textContent='无法预览，请保存原图'}
    };
-   img.src=src
+   if(!preview)img.src=await displaySource(src)
   }catch{label.textContent='加载失败，请稍后重试'}
  }
  function refresh(){
