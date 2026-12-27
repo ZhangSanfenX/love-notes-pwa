@@ -1,0 +1,85 @@
+const assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+(async()=>{
+ const browser=await chromium.launch({channel:'msedge'});
+ try{
+  const p=await browser.newPage({viewport:{width:360,height:755},hasTouch:true,isMobile:true});
+  const errors=[];
+  p.setDefaultTimeout(4400);
+  p.on('pageerror',e=>errors.push(e.stack));
+  await p.route('**/*',route=>{
+   const u=new URL(route.request().url());
+   if(u.hostname!=='localhost')return route.abort();
+   const src=path.join(__dirname,'..',u.pathname.slice(1)||'index.html');
+   if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(src,'utf8')+`
+    window.testing={jobs,coordinateLabel,footIndex,newPlace,async start(who){
+     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,bad){if(window.denied)return bad();ok({coords:{latitude:34.3813,longitude:108.97186}})}}});
+     cloud.state.session={user:{username:who,id:who}};watchedUser=who;bindPersonalSettings();
+     pair={rev:1,visits:{},places:[],wishes:[],moods:{},avatars:{},prefs:{},palette:{shared:paletteData()}};
+     pullPair=async()=>{};cloud.request=async()=>({mode:'ready',source:'amap',rows:[{name:'陕西科技大学西安校区，未央区',coords:[34.38,108.97]}]});
+     openTarget('places');render();
+    }};
+   `});
+   return route.fulfill({path:src}).catch(()=>route.abort())
+  });
+  const start=async(who='ZYW')=>{
+   await p.goto('http://localhost/');await p.waitForSelector('#page-scroll');
+   await p.evaluate(u=>testing.start(u),who);await p.waitForSelector('[data-act=lookup]');
+   await p.evaluate(()=>testing.footIndex())
+  };
+  const shot=n=>p.screenshot({path:path.join(__dirname,'../../.tools/'+n+'217.png')});
+  const act=name=>p.locator('[data-act="'+name+'"]').last().click();
+  const fab=()=>p.click('#journal-compose');
+  const name=p.locator('.footEditor [name=name]');
+  await start();
+  assert.equal(await p.evaluate(()=>testing.coordinateLabel([-0.5,-179.999999999])),'W 180°00′00.0″ · S 0°30′00.0″');
+  await fab();await act('useCurrent');await name.fill('第一个地点');
+  assert.equal(await p.textContent('.pinCoord'),'E 108°58′18.7″\nN 34°22′52.7″');
+  await shot('edit');
+  await p.setInputFiles('.footEditor input[type=file]',path.join(__dirname,'../assets/sample0.jpg'));
+  await p.waitForSelector('.orderPhotos img');
+  assert.equal(await p.locator('.orderPhotos img').evaluate(img=>getComputedStyle(img).pointerEvents),'none');
+  await act('stashFoot');await p.waitForSelector('.footEditor',{state:'detached'});
+  await start('CSX');await fab();await p.waitForSelector('[data-act=useCurrent]');
+  await start();await fab();await act('draft0');assert.equal(await name.inputValue(),'第一个地点');
+  assert.equal(await p.locator('.orderPhotos img').count(),1);
+  await act('stashFoot');await fab();await act('create');await act('searchInstead');
+  await p.fill('#searchCity','西安');await p.fill('.placeSearch [type=search]','陕西科技大学');await p.click('.placeSearch .primary');
+  await p.click('#found .result');await act('pin');assert.equal(await name.inputValue(),'陕西科技大学西安校区');
+  await act('moveFoot');await act('usePin');assert.equal(await name.inputValue(),'陕西科技大学西安校区');
+  await act('moveFoot');await p.locator('.footPicker').click({position:{x:80,y:125}});await act('usePin');
+  assert.equal(await name.inputValue(),'');
+  assert.match(await p.textContent('.pinCoord'),/^E [^·]+\nN [^·]+$/);
+  await name.fill('第二个地点');await act('stashFoot');await fab();await act('create');
+  await p.evaluate(()=>window.denied=true);await act('useCurrent');await p.waitForSelector('.locQuestion:has-text("无法")');
+  await act('searchInstead');await act('searchMap');await act('usePin');await name.fill('第三个地点');
+  await p.click('.footEditor .modal-head [data-close]');await fab();
+  await p.waitForSelector('.draftCount:has-text("3 / 3")');await shot('shelf');
+  await act('create');assert.equal(await p.locator('.draftOpen').count(),3);
+  await p.click('dialog[open] .modal-foot [data-close]');
+  if(await p.locator('.leaflet-popup-close-button').count())await p.locator('.leaflet-popup-close-button').first().click();
+  await p.locator('#atlas').click({position:{x:110,y:180}});await act('pin');
+  await name.fill('第四条未保存');await act('stashFoot');
+  await p.waitForSelector('[data-act=publishNow]');await shot('full');
+  await p.click('dialog[aria-label=暂存已满] .modal-foot [data-close]');
+  assert.equal(await name.inputValue(),'第四条未保存');
+  await act('stashFoot');await act('manageDrafts');await act('remove0');await act('confirm');
+  await p.waitForSelector('.draftCount:has-text("2 / 3")');assert.equal(await p.locator('.draftOpen').count(),2);
+  await act('storeHere');await fab();await p.waitForSelector('.draftOpen:has-text("第四条未保存")');
+  await p.click('dialog[open] .modal-foot [data-close]');
+  if(await p.locator('.leaflet-popup-close-button').count())await p.locator('.leaflet-popup-close-button').first().click();
+  await p.locator('#atlas').click({position:{x:140,y:185}});await act('pin');
+  await name.fill('满额直接发布');await p.locator('.rateStar').first().click();
+  await p.evaluate(()=>Object.defineProperty(navigator,'onLine',{get:()=>false,configurable:true}));
+  await act('stashFoot');await act('publishNow');await p.waitForSelector('.footEditor',{state:'detached'});await fab();
+  await p.waitForSelector('.draftCount:has-text("3 / 3")');
+  await act('clear');await act('confirm');await p.locator('.footShelf').waitFor({state:'detached'});await fab();await p.waitForSelector('[data-act=useCurrent]');
+  await p.evaluate(()=>{window.denied=false;Object.defineProperty(navigator,'onLine',{get:()=>false})});
+  await act('useCurrent');await name.fill('离线手记');await p.locator('.rateStar').first().click();await act('stashFoot');
+  await fab();await act('draft0');await p.click('.footEditor .modal-foot .primary');
+  await p.waitForSelector('.footEditor',{state:'detached'});await fab();
+  await p.waitForSelector('[data-act=useCurrent]');
+  assert.equal(await p.evaluate(()=>testing.jobs.pending().length),2);
+  assert.deepEqual(errors,[]);console.log('PASS drafts, restart, photo, accounts, GPS, manual fallback, search name, DMS, capacity, removal')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

@@ -26,7 +26,7 @@ export function createOutbox(database,account,upload,notify){
   }).catch(e=>{if(epoch===generation)loading=null;throw e})
  }
  const pending=()=>account()===owner?entries:[];
- async function add(action){
+ async function add(action,localCommit){
   const id=account();
   if(!id)throw Error('请先登录');
   await load();
@@ -34,7 +34,7 @@ export function createOutbox(database,account,upload,notify){
   const job={action:{...action,operationId:action.operationId||crypto.randomUUID()},created:Date.now()};
   if(action.op==='mood')job.action.savedAt=job.created;
   job.key=prefix(id)+job.action.operationId;
-  await transact('readwrite',s=>s.add(job,job.key));
+  await transact('readwrite',s=>{localCommit?.(s);return s.add(job,job.key)});
   if(account()!==id)return;
   entries.push(job);setTimeout(flush,0);
  }

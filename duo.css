@@ -635,3 +635,35 @@ dialog.placeDialog{position:fixed;bottom:auto;max-height:calc(var(--vhSearch) - 
 .moodStory:has(p) .dayMood{border-bottom:1px solid var(--line);margin-bottom:10px;padding-bottom:6px}
 .moodStory:not(:has(p)) .dayMood .grow{color:var(--muted);background:none;justify-self:end;grid-column:3/-1;padding:0}
 .moodStory:not(:has(p)) .dayMood:has(>img) .grow{grid-column:3;justify-self:start;color:var(--rose)}
+/* Footprint editor and private drafts */
+.footEditor .orderPhotos,.footEditor .orderPhotos *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.footEditor .orderPhotos .footThumb{touch-action:none;cursor:grab}
+.footEditor .orderPhotos .footThumb img{pointer-events:none}
+.footEditor .orderPhotos.sorting .held{cursor:grabbing}
+.placeForm .pinHeader{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:16px;text-align:left}
+.pinHeader .pinGlyph{font-size:21px;line-height:1}
+.pinHeader .pinCoord,.pickedCoord{font-size:13px;color:var(--ink);line-height:1.55;font-variant-numeric:tabular-nums;font-weight:600}
+.pinHeader .pinCoord{flex:1;white-space:pre-line}
+.pinHeader span:last-child{font-size:13px;white-space:nowrap}
+.pickedCoord{text-align:center}
+.pickHint{text-align:center;margin:12px 0 4px}
+.footShelf,.coordChoices{display:grid;gap:10px}
+.footShelf>div{background:var(--soft);border-radius:16px;display:flex;align-items:center}
+.footShelf .draftOpen,.coordChoices button{display:grid;min-width:0;gap:5px;text-align:left;color:var(--ink);padding:13px 15px}
+.footShelf .draftOpen{flex:1;background:transparent}
+.footShelf .draftOpen>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.footShelf .draftOpen span,.footShelf small,.coordChoices small{font-size:13px;font-weight:400;color:var(--muted)}
+.footShelf .plain{flex:none;font-size:21px;width:44px;padding:0}
+.coordChoices button.selected{box-shadow:inset 0 0 0 1.5px var(--rose);color:var(--rose)}
+[data-act=footFormat]{margin-top:8px}
+.placeSearch .chooseOnMap{padding:6px 0;min-height:36px;font-size:14px;background:none;text-align:left}
+.locQuestion{margin:6px 0;line-height:1.65}
+@media(max-width:380px){.pinHeader .pinCoord{font-size:12px}.placeForm .pinHeader{gap:6px;padding:10px}}
+
+.pinHeader .pinGlyph{flex:none}
+.draftAlert{font-size:13px;line-height:1.5;margin:10px 0 0;color:var(--rose)}
+.draftAlert:empty{display:none}
+
+#atlas .pinPopup small{white-space:pre-line;text-align:left}
+
+.footShelf .draftOpen:disabled{opacity:1;cursor:default}
