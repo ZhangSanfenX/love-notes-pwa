@@ -688,6 +688,16 @@ dialog.placeDialog{position:fixed;bottom:auto;max-height:calc(var(--vhSearch) - 
 @media(prefers-reduced-motion:no-preference){.locPulse{animation:locPulse 1.4s ease-out infinite}}
 @keyframes locPulse{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--rose) 30%,transparent)}to{box-shadow:0 0 0 7px transparent}}
 
-.placeForm .nearNames:not([hidden]){display:flex;gap:7px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-top:-9px}
+.placeForm .nearNames:not([hidden]){
+ display:flex;flex-wrap:nowrap;gap:7px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;
+ touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;
+ --edge:linear-gradient(to right,var(--left,#000),#000 18px,#000 calc(100% - 18px),var(--right,#000));
+ -webkit-mask-image:var(--edge);mask-image:var(--edge);
+ overscroll-behavior-x:contain;scrollbar-width:none;margin-top:-9px}
 .nearNames button{flex:none;max-width:85%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;min-height:36px;padding:0 13px;border-radius:18px;background:var(--soft);color:var(--rose)}
 .nearNames button[aria-pressed=true]{background:var(--accent);color:white}
+.nearNames.moreLeft{--left:transparent}
+.nearNames.moreRight{--right:transparent}
+.nearNames::-webkit-scrollbar{display:none}
+.nearNames button{touch-action:pan-x pan-y}
+@media(hover:hover){.nearNames:is(.moreLeft,.moreRight) button{cursor:grab}.nearNames:is(.moreLeft,.moreRight):active button{cursor:grabbing}}

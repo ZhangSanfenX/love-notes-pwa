@@ -1766,6 +1766,28 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
  options.className='nearNames';options.hidden=true;
  options.setAttribute('role','group');options.setAttribute('aria-label','附近地点');
  controls.name.closest('.field').after(options);
+ function updateEdges(){
+  options.classList.toggle('moreLeft',options.scrollLeft>1);
+  options.classList.toggle('moreRight',options.scrollWidth-options.clientWidth-options.scrollLeft>1)
+ }
+ options.onscroll=updateEdges;
+ const resize=new ResizeObserver(updateEdges);
+ resize.observe(options);
+ d.addEventListener('close',()=>resize.disconnect(),{once:true});
+ // Native touch scrolling, plus drag-to-scroll for a mouse.
+ let drag;
+ options.onpointerdown=e=>{
+  if(e.pointerType==='mouse'&&e.button===0&&options.scrollWidth>options.clientWidth)
+   drag={id:e.pointerId,x:e.clientX,left:options.scrollLeft}
+ };
+ options.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId||!(e.buttons&1))return;
+  const dx=e.clientX-drag.x;
+  if(!drag.moved&&Math.abs(dx)<5)return;
+  if(!drag.moved){options.setPointerCapture(e.pointerId);drag.moved=true}
+  options.scrollLeft=drag.left-dx
+ };
+ options.onpointerup=options.onpointercancel=options.onlostpointercapture=()=>{drag=null};
  function refreshNames(){
   options.hidden=!options.childElementCount||!!(controls.name.value.trim()&&controls.name.value!==suggested);
   for(const b of options.children)b.setAttribute('aria-pressed',String(b.textContent===suggested))
@@ -1792,7 +1814,7 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
     buttons.push(b);
     if(buttons.length===5)break
    }
-   options.replaceChildren(...buttons);refreshNames()
+   options.replaceChildren(...buttons);refreshNames();requestAnimationFrame(updateEdges)
   }
   drawNames([]);
   if(!navigator.onLine)return;

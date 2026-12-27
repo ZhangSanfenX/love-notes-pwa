@@ -18,7 +18,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
      pair={rev:1,visits:{},places:[],wishes:[],moods:{},avatars:{},prefs:{},palette:{shared:paletteData()}};
      pullPair=async()=>{};window.queries=0;cloud.request=async(path,method,args)=>{
       if(path==='/api/search-place'){
-       if(args.nearby)return {rows:['星光咖啡馆','图书馆','图书馆','湖畔公园'].map(name=>({name,coords:[34.381,108.972]}))};
+       if(args.nearby)return {rows:['星光咖啡馆','图书馆','图书馆','湖畔公园','约一杆台球俱乐部','家佳乐便利店'].map(name=>({name,coords:[34.381,108.972]}))};
        window.queries++;
        if(args.query==='北京大学'){
         if(args.nationwide)return new Promise(resolve=>window.finishWide=()=>resolve({source:'amap',nationwide:true,rows:[{name:'北京大学',coords:[39.99,116.31]}]}));
@@ -43,8 +43,20 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await start();
   assert.equal(await p.evaluate(()=>testing.coordinateLabel([-0.5,-179.999999999])),'W 180°00′00.0″ · S 0°30′00.0″');
   await fab();await act('useCurrent');await p.waitForSelector('.nearNames button');
-  assert.equal(await name.inputValue(),'');assert.equal(await p.locator('.nearNames button').count(),3);
-  await shot('nearby');await p.locator('.nearNames button').first().click();assert.equal(await name.inputValue(),'星光咖啡馆');
+  assert.equal(await name.inputValue(),'');assert.equal(await p.locator('.nearNames button').count(),5);
+  const strip=p.locator('.nearNames'),rect=await strip.boundingBox();
+  const x=rect.x+rect.width-15,y=rect.y+18;
+  await shot('nearby');
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(rect.x+6,y,{steps:9});await p.mouse.up();
+  assert.equal(await name.inputValue(),'');
+  assert.ok(await strip.evaluate(el=>el.scrollLeft>0));
+  await strip.evaluate(el=>el.scrollLeft=0);
+  const touch=await p.context().newCDPSession(p);
+  for(let i=0;i<=12;i++)await touch.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x:x-i*19,y}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await p.waitForFunction(()=>{const s=document.querySelector('.nearNames');return s.scrollWidth-s.scrollLeft-s.clientWidth<=1&&s.firstChild.offsetTop===s.lastChild.offsetTop});
+  await shot('nearbyEnd');await p.locator('.nearNames button').last().tap();assert.equal(await name.inputValue(),'家佳乐便利店');
+  await p.locator('.nearNames button').first().click();assert.equal(await name.inputValue(),'星光咖啡馆');
   await p.locator('.nearNames button').nth(1).click();assert.equal(await name.inputValue(),'图书馆');
   await name.fill('第一个地点');assert.ok(await p.locator('.nearNames').isHidden());
   assert.equal(await p.textContent('.pinCoord'),'E 108°58′18.7″\nN 34°22′52.7″');
