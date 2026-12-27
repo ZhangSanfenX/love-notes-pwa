@@ -1762,11 +1762,50 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.stopImmediatePropagation();leave()}
  },true);
  const locationBox=$('.footLocation',d);
+ const options=document.createElement('div');
+ options.className='nearNames';options.hidden=true;
+ options.setAttribute('role','group');options.setAttribute('aria-label','附近地点');
+ controls.name.closest('.field').after(options);
+ function refreshNames(){
+  options.hidden=!options.childElementCount||!!(controls.name.value.trim()&&controls.name.value!==suggested);
+  for(const b of options.children)b.setAttribute('aria-pressed',String(b.textContent===suggested))
+ }
+ controls.name.addEventListener('input',()=>{suggested='';refreshNames()});
+ async function nearbyNames(fix,ticket){
+  const saved=localPlaces().filter(p=>validPoint(p.coords));
+  function drawNames(rows){
+   if(!d.open||ticket!==attempt||id!==accountId())return;
+   const unique=new Set();
+   const ranked=[...rows,...saved].filter(p=>validPoint(p.coords)&&p.name?.trim()&&p.name.length<=45)
+    .map(p=>({name:p.name.trim(),meters:111195*Math.hypot(p.coords[0]-fix[0],(p.coords[1]-fix[1])*Math.cos(fix[0]*Math.PI/180))}))
+    .filter(p=>p.meters<=1000).sort((a,b)=>a.meters-b.meters);
+   const buttons=[];
+   for(const {name} of ranked){
+    if(unique.has(name))continue;
+    unique.add(name);
+    const b=document.createElement('button');
+    b.type='button';b.textContent=name;b.title=name;
+    b.onclick=()=>{
+     if(ticket!==attempt||controls.name.value.trim()&&controls.name.value!==suggested)return;
+     suggested=name;controls.name.value=name;controls.name.setCustomValidity('');refreshNames()
+    };
+    buttons.push(b);
+    if(buttons.length===5)break
+   }
+   options.replaceChildren(...buttons);refreshNames()
+  }
+  drawNames([]);
+  if(!navigator.onLine)return;
+  try{
+   const result=await placeResults({nearby:true,near:fix.map(n=>+n.toFixed(3))});
+   if(result.rows?.length)drawNames(result.rows)
+  }catch{/* Suggestions are optional. Keep local names available offline. */}
+ }
  let attempt=0;
  function selectPoint(next,label){
   if(!d.open||id!==accountId()||!validPoint(next))return;
   if(!label&&coords&&Math.abs(next[0]-coords[0])+Math.abs(next[1]-coords[1])<0.00001)return;
-  attempt++;
+  attempt++;options.replaceChildren();options.hidden=true;
   coords=next;
   if(!controls.name.value.trim()||controls.name.value===suggested){
    suggested=(label||'').slice(0,45);
@@ -1803,7 +1842,7 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
   if(!validPoint(fix))return showLocation('failed');
   coords=fix;
   if(!draft)originalCoords=fix;
-  showLocation()
+  showLocation();nearbyNames(fix,ticket)
  }
  if(!coords&&!draft&&!entry)locateHere();else showLocation();
  const file=$('input[type=file]',d),grid=$('.footGrid',d),save=$('.modal-foot .primary',d);

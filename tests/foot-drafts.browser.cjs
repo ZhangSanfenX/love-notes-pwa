@@ -13,11 +13,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    const src=path.join(__dirname,'..',u.pathname.slice(1)||'index.html');
    if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(src,'utf8')+`
     window.testing={jobs,coordinateLabel,footIndex,newPlace,async start(who){
-     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,bad){if(window.holdGPS){window.resolveFix=()=>ok({coords:{latitude:31,longitude:110}});return}if(window.denied)return bad();ok({coords:{latitude:34.3813,longitude:108.97186}})}}});
+     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,bad){if(window.holdGPS){window.resolveFix=(latitude=31,longitude=110)=>ok({coords:{latitude,longitude}});return}if(window.denied)return bad();ok({coords:{latitude:34.3813,longitude:108.97186}})}}});
      cloud.state.session={user:{username:who,id:who}};watchedUser=who;bindPersonalSettings();
      pair={rev:1,visits:{},places:[],wishes:[],moods:{},avatars:{},prefs:{},palette:{shared:paletteData()}};
      pullPair=async()=>{};window.queries=0;cloud.request=async(path,method,args)=>{
       if(path==='/api/search-place'){
+       if(args.nearby)return {rows:['星光咖啡馆','图书馆','图书馆','湖畔公园'].map(name=>({name,coords:[34.381,108.972]}))};
        window.queries++;
        if(args.query==='北京大学'){
         if(args.nationwide)return new Promise(resolve=>window.finishWide=()=>resolve({source:'amap',nationwide:true,rows:[{name:'北京大学',coords:[39.99,116.31]}]}));
@@ -41,7 +42,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const name=p.locator('.footEditor [name=name]');
   await start();
   assert.equal(await p.evaluate(()=>testing.coordinateLabel([-0.5,-179.999999999])),'W 180°00′00.0″ · S 0°30′00.0″');
-  await fab();await act('useCurrent');await name.fill('第一个地点');
+  await fab();await act('useCurrent');await p.waitForSelector('.nearNames button');
+  assert.equal(await name.inputValue(),'');assert.equal(await p.locator('.nearNames button').count(),3);
+  await shot('nearby');await p.locator('.nearNames button').first().click();assert.equal(await name.inputValue(),'星光咖啡馆');
+  await p.locator('.nearNames button').nth(1).click();assert.equal(await name.inputValue(),'图书馆');
+  await name.fill('第一个地点');assert.ok(await p.locator('.nearNames').isHidden());
   assert.equal(await p.textContent('.pinCoord'),'E 108°58′18.7″\nN 34°22′52.7″');
   await shot('edit');
   await p.setInputFiles('.footEditor input[type=file]',path.join(__dirname,'../assets/sample0.jpg'));
@@ -64,6 +69,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await name.fill('第二个地点');await act('stashFoot');await fab();await act('create');
   await p.evaluate(()=>window.holdGPS=true);
   await act('useCurrent');await p.waitForSelector('.locPulse');await name.fill('正在写');
+  await p.evaluate(()=>window.resolveFix(34.3813,108.97186));
+  await p.waitForSelector('.nearNames button',{state:'attached'});
+  assert.equal(await name.inputValue(),'正在写');assert.ok(await p.locator('.nearNames').isHidden());
+  await name.fill('');await p.waitForSelector('.nearNames button');
+  await p.click('.footEditor .modal-foot [data-close]');await fab();await act('create');await act('useCurrent');
+  await p.waitForSelector('.locPulse');await name.fill('正在写');
   await shot('gettingGPS');await act('findPlace');
   await p.fill('#searchCity','西安');await p.fill('.placeSearch [type=search]','陕西科技大学');await p.click('.placeSearch .primary');
   await p.click('#found .result');await p.evaluate(()=>{window.resolveFix();window.holdGPS=false});
