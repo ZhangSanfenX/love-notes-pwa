@@ -317,9 +317,13 @@ dialog::-webkit-scrollbar,dialog *::-webkit-scrollbar,textarea::-webkit-scrollba
 .countDot{display:inline-block;border-radius:20px;padding:1px 6px;color:white;background:var(--accent);margin-left:6px}
 #atlas .placePopup .leaflet-popup-content-wrapper{border-radius:19px;background:var(--paper);color:var(--ink);box-shadow:0 7px 28px #19203430}
 #atlas .placePopup .leaflet-popup-tip{background:var(--paper)}
-#atlas .pinPopup{min-width:155px;gap:7px;padding:6px}
-#atlas .pinPopup small{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
-#atlas .pinPopup button{margin-top:6px;border-radius:22px}
+#atlas .compactPin .leaflet-popup-content{margin:7px 42px 7px 8px;min-width:110px}
+#atlas .compactPin .pinPopup{gap:5px;grid-template-columns:auto}
+#atlas .compactPin .pinPopup b{padding:2px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#atlas .compactPin .pinPopup button{margin:0;border-radius:16px;min-height:44px}
+.findPin{display:inline-flex;align-items:center;gap:5px;justify-content:center;min-height:44px;padding:0 8px}
+.findPin svg{width:17px;height:17px}
+.pickHint{overflow-wrap:anywhere}
 dialog .choice{display:block;text-align:left;width:100%;margin-bottom:7px;min-height:48px}
 dialog .choice.selected,dialog .iconChoices .selected{background:var(--accent);color:white}
 dialog .iconChoices,.paintGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 5px;margin:12px 0 20px}
@@ -453,7 +457,6 @@ dialog .modal-head button[aria-label="关闭"]{position:relative;margin-right:-5
 dialog.lightbox .modal-head button[aria-label="关闭"]{--disc:#ffffff26;color:white;margin-right:0}
 #atlas .placePopup a.leaflet-popup-close-button{--cross:16px;--disc:var(--soft);background:radial-gradient(circle,var(--disc) 13px,transparent 14px);top:0;right:0}
 #atlas .placePopup .leaflet-popup-close-button span{display:none}
-#atlas .pinPopup b{padding-inline:15px}
 dialog :is(.photo-tile,.footThumb) button[aria-label^="移除照片"]{
  --cross:16px;display:grid;place-items:center;top:0;right:0;min-width:36px;width:36px;min-height:36px;height:36px;padding:0;font-size:0;color:#fff;
  background:radial-gradient(circle,#16161ac9 13px,transparent 14px);border:none
@@ -642,10 +645,9 @@ dialog.placeDialog{position:fixed;bottom:auto;max-height:calc(var(--vhSearch) - 
 .footEditor .orderPhotos.sorting .held{cursor:grabbing}
 .placeForm .pinHeader{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:16px;text-align:left}
 .pinHeader .pinGlyph{font-size:21px;line-height:1}
-.pinHeader .pinCoord,.pickedCoord{font-size:13px;color:var(--ink);line-height:1.55;font-variant-numeric:tabular-nums;font-weight:600}
+.pinHeader .pinCoord{font-size:13px;color:var(--ink);line-height:1.55;font-variant-numeric:tabular-nums;font-weight:600}
 .pinHeader .pinCoord{flex:1;white-space:pre-line}
 .pinHeader span:last-child{font-size:13px;white-space:nowrap}
-.pickedCoord{text-align:center}
 .pickHint{text-align:center;margin:12px 0 4px}
 .footShelf,.coordChoices{display:grid;gap:10px}
 .footShelf>div{background:var(--soft);border-radius:16px;display:flex;align-items:center}
@@ -669,6 +671,5 @@ dialog.placeDialog{position:fixed;bottom:auto;max-height:calc(var(--vhSearch) - 
 .draftAlert{font-size:13px;line-height:1.5;margin:10px 0 0;color:var(--rose)}
 .draftAlert:empty{display:none}
 
-#atlas .pinPopup small{white-space:pre-line;text-align:left}
 
 .footShelf .draftOpen:disabled{opacity:1;cursor:default}

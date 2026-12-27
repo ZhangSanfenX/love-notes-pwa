@@ -1748,11 +1748,14 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
   const r=d.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.stopImmediatePropagation();leave()}
  },true);
- bind(d,'moveFoot',()=>pickFootLocation(coords,next=>{
-  if(!d.open||Math.abs(next[0]-coords[0])+Math.abs(next[1]-coords[1])<0.00001)return;
+ bind(d,'moveFoot',()=>pickFootLocation(coords,(next,label)=>{
+  if(!d.open)return;
+  if(!label&&Math.abs(next[0]-coords[0])+Math.abs(next[1]-coords[1])<0.00001)return;
   coords=next;
-  if(suggested&&controls.name.value===suggested)controls.name.value='';
-  suggested='';
+  if(!controls.name.value.trim()||controls.name.value===suggested){
+   suggested=(label||'').slice(0,45);
+   controls.name.value=suggested
+  }else suggested='';
   $('.pinCoord',d).textContent=coordinateLabel(coords,'\n')
  }));
  const file=$('input[type=file]',d),grid=$('.footGrid',d),save=$('.modal-foot .primary',d);
@@ -2075,9 +2078,9 @@ async function mapNotice(reason,message){
  }
  sheet('足迹地图',esc(text))
 }
-async function pickFootLocation(coords,accept,zoom=16){
+async function pickFootLocation(coords,accept,zoom=16,fromSearch=false){
  try{await mapLibraries()}catch(e){return tip(e)}
- const picker=sheet('地图选点','<div class="footPicker"></div><p class="help pickHint">轻点或拖动地图，让中心标记对准地点</p><div class="pickedCoord"></div>','<button type=button data-close>返回</button>'+button('使用此位置','usePin','primary'));
+ const picker=sheet('地图选点','<div class="footPicker"></div><p class="help pickHint">轻点或拖动地图，让中心标记对准地点</p>','<button type=button data-close>返回</button>'+(fromSearch?'':button(ic('search')+'搜索','findPin','plain findPin'))+button('使用此位置','usePin','primary'));
  picker.classList.add('footOwned');
  let mini;
  try{
@@ -2086,9 +2089,19 @@ async function pickFootLocation(coords,accept,zoom=16){
   L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty',interactive:false}).addTo(mini);
  }catch{picker.close();return toast('地图无法加载，请返回搜索地点')}
  const center=()=>{const c=mini.getCenter().wrap();return [c.lat,c.lng]};
- const update=()=>$('.pickedCoord',picker).textContent=coordinateLabel(center());
- mini.on('move',update);mini.on('click',e=>mini.panTo(e.latlng,{animate:false}));update();
- bind(picker,'usePin',()=>{mini.stop();const position=center();picker.close();accept(position)})
+ let result;
+ mini.on('click',e=>mini.panTo(e.latlng,{animate:false}));
+ if(!fromSearch)bind(picker,'findPin',()=>openPlaceSearch(localPlaces(),(position,label)=>{
+  if(!picker.open)return;
+  result={position,label};
+  mini.stop().setView(position,16,{animate:false});
+  $('.pickHint',picker).textContent=label
+ }));
+ const matched=()=>result&&mini.distance(center(),result.position)<1;
+ mini.on('moveend',()=>{
+  if(result)$('.pickHint',picker).textContent=matched()?result.label:'轻点或拖动地图，让中心标记对准地点'
+ });
+ bind(picker,'usePin',()=>{mini.stop();const position=center();const label=matched()?result.label:"";picker.close();accept(position,label)})
 }
 function mapTools(m,map,places){
  const area=document.createElement('div');area.className='mapTools';area.innerHTML=button(ic('search')+' 搜索地点或足迹','lookup','grow')+button('◎ 当前位置','gps');$('#atlas',m).before(area);
@@ -2099,8 +2112,8 @@ function mapTools(m,map,places){
   const action=button('＋ 标记这里','pin','primary');
   marker=L.marker(coords,{icon:L.divIcon({className:'chosenPin',html:'<i></i>',iconSize:[20,20]})}).addTo(map);
   const popup=document.createElement('div');popup.className='pinPopup';
-  popup.innerHTML='<b>'+esc(name||'当前位置')+'</b><small>'+coordinateLabel(coords,'\n')+'</small>'+action;
-  bind(popup,'pin',()=>newPlace(coords,picked?'':name||'',null,null,!picked&&!!name));marker.bindPopup(popup,{className:'placePopup',maxWidth:220}).openPopup()
+  popup.innerHTML=(!picked&&name?'<b>'+esc(name)+'</b>':'')+action;
+  bind(popup,'pin',()=>newPlace(coords,picked?'':name||'',null,null,!picked&&!!name));marker.bindPopup(popup,{className:'placePopup compactPin',maxWidth:200}).openPopup()
  }
  let seq=0;
  map.on('dragstart click zoomstart',()=>seq++);
@@ -2119,10 +2132,10 @@ function mapTools(m,map,places){
  if(!views[0])setTimeout(()=>{if(m.isConnected&&atlas===map&&!$('dialog[open]')&&!seq)point.locate(true)},0);
  function manual(search){
   const c=map.getCenter().wrap();
-  pickFootLocation([c.lat,c.lng],coords=>{
+  pickFootLocation([c.lat,c.lng],(coords,label)=>{
    if(!m.isConnected||atlas!==map)return;
-   search?.close();point(coords,'地图选点',true);newPlace(coords)
-  },map.getZoom())
+   search?.close();point(coords,label||'地图选点',!label);newPlace(coords,label,null,null,!!label)
+  },map.getZoom(),!!search)
  }
  point.start=()=>{
   if(!me())return openLogin();
@@ -2143,6 +2156,11 @@ function mapTools(m,map,places){
  bind(m,'lookup',()=>searchPlaces());
  function searchPlaces(){
   ++seq;
+  openPlaceSearch(places,point,manual)
+ }
+ return point;
+}
+function openPlaceSearch(places,point,manual){
 
   if(!me())return openLogin();
   const d=sheet('查找地点','<div class="placeSearch"><div class="cityField"><span>城市</span><input id=searchCity aria-label="搜索城市" autocomplete=off enterkeyhint=next placeholder="留空搜附近"><button type=button id=nearby>附近</button></div><div id=cityOptions hidden></div><div class="row"><input class=grow type=search maxlength=100 required placeholder="商铺、地标或足迹"><button class=primary>搜索</button></div>'+button('◎  在地图上选点','searchMap','chooseOnMap')+'</div><p class=help id=provider>点击搜索才联网。未指定城市时仅定位一次。</p><div id=found></div>');
@@ -2168,7 +2186,8 @@ function mapTools(m,map,places){
    for(const p of places)if(p.name.toLowerCase().includes(q))row(p.name,p.coords)
   }
   d.classList.add('placeDialog','footOwned');
-  bind(d,'searchMap',()=>{document.activeElement?.blur();choices.hidden=true;manual(d)});
+  if(!manual)$('[data-act=searchMap]',d).remove();
+  else bind(d,'searchMap',()=>{document.activeElement?.blur();choices.hidden=true;manual(d)});
   const choices=$('#cityOptions',d),vv=window.visualViewport;
   function fit(){
    d.style.setProperty('--vhSearch',(vv?.height||innerHeight)+'px');
@@ -2274,8 +2293,6 @@ function mapTools(m,map,places){
    };
    return (shape.type==='Polygon'?[shape.coordinates]:shape.coordinates).some(([outer,...holes])=>hit(outer)&&!holes.some(hit))
   }
- }
- return point;
 }
 const conflictSeen=new Set();
 function moodIndex(n){return Number.isInteger(n.pair)?15+n.pair+6*((n.pairVariant||1)-1):n.mood}
