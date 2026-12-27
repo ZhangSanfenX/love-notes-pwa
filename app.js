@@ -2112,7 +2112,7 @@ function mapTools(m,map,places){
   const action=button('＋ 标记这里','pin','primary');
   marker=L.marker(coords,{icon:L.divIcon({className:'chosenPin',html:'<i></i>',iconSize:[20,20]})}).addTo(map);
   const popup=document.createElement('div');popup.className='pinPopup';
-  popup.innerHTML=(!picked&&name?'<b>'+esc(name)+'</b>':'')+action;
+  popup.innerHTML='<b>'+esc(name?.trim()||'地图选点')+'</b>'+action;
   bind(popup,'pin',()=>newPlace(coords,picked?'':name||'',null,null,!picked&&!!name));marker.bindPopup(popup,{className:'placePopup compactPin',maxWidth:200}).openPopup()
  }
  let seq=0;

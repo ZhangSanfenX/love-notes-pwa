@@ -317,10 +317,10 @@ dialog::-webkit-scrollbar,dialog *::-webkit-scrollbar,textarea::-webkit-scrollba
 .countDot{display:inline-block;border-radius:20px;padding:1px 6px;color:white;background:var(--accent);margin-left:6px}
 #atlas .placePopup .leaflet-popup-content-wrapper{border-radius:19px;background:var(--paper);color:var(--ink);box-shadow:0 7px 28px #19203430}
 #atlas .placePopup .leaflet-popup-tip{background:var(--paper)}
-#atlas .compactPin .leaflet-popup-content{margin:7px 42px 7px 8px;min-width:110px}
-#atlas .compactPin .pinPopup{gap:5px;grid-template-columns:auto}
-#atlas .compactPin .pinPopup b{padding:2px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#atlas .compactPin .pinPopup button{margin:0;border-radius:16px;min-height:44px}
+#atlas .compactPin .leaflet-popup-content{margin:9px 11px 9px;width:max-content!important;min-width:122px;max-width:min(200px,100vw - 108px)}
+#atlas .compactPin .pinPopup{gap:6px;grid-template-columns:auto}
+#atlas .compactPin .pinPopup b{padding:0 30px;line-height:22px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#atlas .compactPin .pinPopup button{margin:4px 0 0;border-radius:16px;min-height:44px}
 .findPin{display:inline-flex;align-items:center;gap:5px;justify-content:center;min-height:44px;padding:0 8px}
 .findPin svg{width:17px;height:17px}
 .pickHint{overflow-wrap:anywhere}
