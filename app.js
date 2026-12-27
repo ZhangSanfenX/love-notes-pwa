@@ -1698,13 +1698,21 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
   prompt.classList.add('footOwned');bind(prompt,'resume',()=>resumeFoot(key,prompt));return
  }
 
- const originalCoords=coords;
+ const validPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180;
+ if(!validPoint(coords))coords=null;
+ let originalCoords=coords;
  let suggested=draft?.suggested??(autoName?name.slice(0,45):'');
  const photos=[...(draft?.photos||entry?.photos||[])];
- const d=form(entry?'编辑足迹':'标记足迹','<div class="placeForm">'+button(pinHeader(coords),'moveFoot','pinHeader')+field('地点','<input required name=name maxlength=45 placeholder="为这个地方起个名字" value="'+esc(name.slice(0,45))+'">')+ratingField(entry?.score)+field('感受','<textarea name=text placeholder="这次最想记住什么？" maxlength=701>'+esc(entry?.text==='未写评价'?'':entry?.text||'')+'</textarea>')+'<div class="footGrid orderPhotos"></div><label class="addPhoto"><span></span><input type=file accept="image/*,.heic,.heif" multiple></label></div>',async(v,d)=>{
+ const d=form(entry?'编辑足迹':'标记足迹','<div class="placeForm"><div class="footLocation" aria-live="polite"></div>'+field('地点','<input required name=name maxlength=45 placeholder="为这个地方起个名字" value="'+esc(name.slice(0,45))+'">')+ratingField(entry?.score)+field('感受','<textarea name=text placeholder="这次最想记住什么？" maxlength=701>'+esc(entry?.text==='未写评价'?'':entry?.text||'')+'</textarea>')+'<div class="footGrid orderPhotos"></div><label class="addPhoto"><span></span><input type=file accept="image/*,.heic,.heif" multiple></label></div>',async(v,d)=>{
   if(busy)return;
   if(owner!==me()||id!==accountId())return toast('账号已切换，请重新打开');
-  if(!v.name.trim())return toast('请填写地点');
+  if(!validPoint(coords)){
+   const hint=sheet('请先确定位置','<p>发布足迹需要位置。可以在上方搜索地点、地图选点，或先暂存手记。</p>',button('去选位置','choose','primary'));
+   hint.classList.add('footOwned');
+   bind(hint,'choose',()=>{hint.close();locationBox.scrollIntoView({block:'nearest'})});
+   return
+  }
+  if(!v.name.trim()){controls.name.focus();controls.name.setCustomValidity('请填写地点');controls.name.reportValidity();controls.name.oninput=()=>controls.name.setCustomValidity('');return}
   const localCommit=!draft?undefined:store=>{
    // Queue the upload and retire the draft in one transaction, including offline.
    const index='foot-index:'+id,q=store.get(index);
@@ -1753,16 +1761,51 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
   const r=d.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.stopImmediatePropagation();leave()}
  },true);
- bind(d,'moveFoot',()=>pickFootLocation(coords,(next,label)=>{
-  if(!d.open)return;
-  if(!label&&Math.abs(next[0]-coords[0])+Math.abs(next[1]-coords[1])<0.00001)return;
+ const locationBox=$('.footLocation',d);
+ let attempt=0;
+ function selectPoint(next,label){
+  if(!d.open||id!==accountId()||!validPoint(next))return;
+  if(!label&&coords&&Math.abs(next[0]-coords[0])+Math.abs(next[1]-coords[1])<0.00001)return;
+  attempt++;
   coords=next;
   if(!controls.name.value.trim()||controls.name.value===suggested){
    suggested=(label||'').slice(0,45);
-   controls.name.value=suggested
+   controls.name.value=suggested;
+   controls.name.setCustomValidity('')
   }else suggested='';
-  $('.pinCoord',d).textContent=coordinateLabel(coords,'\n')
- }));
+  showLocation()
+ }
+ function showLocation(status='missing'){
+  $('form',d).noValidate=!coords;
+  if(coords){
+   locationBox.innerHTML=button(pinHeader(coords),'moveFoot','pinHeader');
+   bind(locationBox,'moveFoot',()=>pickFootLocation(coords,selectPoint));
+   return
+  }
+  const loading=status==='loading';
+  const title=loading?'正在获取当前位置…':status==='failed'?'未能获取当前位置':'尚未选择位置';
+  locationBox.innerHTML='<div class="locPanel"><div class="locStatus"><i class="'+(loading?'locPulse':'')+'"></i><strong>'+title+'</strong>'+
+   (loading?'':button(status==='failed'?'重新获取':'定位','retryGPS','plain'))+
+   '</div><div class="locActions">'+button(ic('search')+'搜索地点','findPlace')+button('◎ 地图选点','pickPlace')+'</div></div>';
+  if(!loading)bind(locationBox,'retryGPS',locateHere);
+  bind(locationBox,'findPlace',()=>openPlaceSearch(localPlaces(),selectPoint));
+  bind(locationBox,'pickPlace',()=>{
+   const c=atlas?.getCenter()?.wrap();
+   pickFootLocation(c?[c.lat,c.lng]:[34.38116,108.97183],selectPoint,atlas?.getZoom()||15)
+  })
+ }
+ async function locateHere(){
+  const ticket=++attempt;
+  showLocation('loading');
+  let fix;
+  try{fix=await currentPosition()}catch{}
+  if(!d.open||ticket!==attempt||id!==accountId())return;
+  if(!validPoint(fix))return showLocation('failed');
+  coords=fix;
+  if(!draft)originalCoords=fix;
+  showLocation()
+ }
+ if(!coords&&!draft&&!entry)locateHere();else showLocation();
  const file=$('input[type=file]',d),grid=$('.footGrid',d),save=$('.modal-foot .primary',d);
  const warning=document.createElement('small');warning.setAttribute('role','alert');$('.placeForm',d).append(warning);
  let busy=false;
@@ -2148,15 +2191,7 @@ function mapTools(m,map,places){
   const d=sheet('新增足迹','<p class="locQuestion">用你现在的位置记录足迹吗？</p>',button('搜索地点','searchInstead')+button('用当前位置','useCurrent','primary'));
   d.classList.add('footOwned');
   bind(d,'searchInstead',()=>{d.close();searchPlaces(true)});
-  bind(d,'useCurrent',async ev=>{
-   const b=ev.currentTarget;b.disabled=true;b.textContent='定位中…';
-   let coords;
-   try{coords=await currentPosition()}catch{}
-   if(!d.open||!m.isConnected||atlas!==map)return;
-   if(coords){d.close();point(coords,'');newPlace(coords);return}
-   $('.locQuestion',d).textContent='无法获取当前位置，可以搜索地点或在地图上选点。';
-   b.disabled=false;b.textContent='地图选点';b.onclick=()=>{d.close();manual()}
-  })
+  bind(d,'useCurrent',()=>{d.close();newPlace(null)})
  };
  bind(m,'lookup',()=>searchPlaces());
  function searchPlaces(create=false){

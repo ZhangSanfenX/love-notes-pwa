@@ -13,7 +13,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    const src=path.join(__dirname,'..',u.pathname.slice(1)||'index.html');
    if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(src,'utf8')+`
     window.testing={jobs,coordinateLabel,footIndex,newPlace,async start(who){
-     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,bad){if(window.denied)return bad();ok({coords:{latitude:34.3813,longitude:108.97186}})}}});
+     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,bad){if(window.holdGPS){window.resolveFix=()=>ok({coords:{latitude:31,longitude:110}});return}if(window.denied)return bad();ok({coords:{latitude:34.3813,longitude:108.97186}})}}});
      cloud.state.session={user:{username:who,id:who}};watchedUser=who;bindPersonalSettings();
      pair={rev:1,visits:{},places:[],wishes:[],moods:{},avatars:{},prefs:{},palette:{shared:paletteData()}};
      pullPair=async()=>{};window.queries=0;cloud.request=async(path,method,args)=>{
@@ -62,8 +62,22 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await name.inputValue(),'');
   assert.match(await p.textContent('.pinCoord'),/^E [^·]+\nN [^·]+$/);
   await name.fill('第二个地点');await act('stashFoot');await fab();await act('create');
-  await p.evaluate(()=>window.denied=true);await act('useCurrent');await p.waitForSelector('.locQuestion:has-text("无法")');
-  await act('searchInstead');await act('searchMap');await act('usePin');await name.fill('');
+  await p.evaluate(()=>window.holdGPS=true);
+  await act('useCurrent');await p.waitForSelector('.locPulse');await name.fill('正在写');
+  await shot('gettingGPS');await act('findPlace');
+  await p.fill('#searchCity','西安');await p.fill('.placeSearch [type=search]','陕西科技大学');await p.click('.placeSearch .primary');
+  await p.click('#found .result');await p.evaluate(()=>{window.resolveFix();window.holdGPS=false});
+  assert.equal(await name.inputValue(),'正在写');assert.match(await p.textContent('.pinCoord'),/^E 108/);
+  await p.click('.footEditor .modal-foot [data-close]');await fab();await act('create');
+  await p.evaluate(()=>window.denied=true);await act('useCurrent');await p.waitForSelector('.locStatus:has-text("未能")');
+  await shot('noGPS');await name.fill('待定位');
+  await p.click('.footEditor .modal-foot .primary');await act('choose');
+  await act('stashFoot');await fab();await act('draft0');assert.equal(await name.inputValue(),'待定位');
+  await p.evaluate(()=>window.holdGPS=true);await act('retryGPS');await p.waitForSelector('.locPulse');
+  await name.fill('');await act('pickPlace');await act('usePin');
+  const selected=await p.textContent('.pinCoord');
+  await p.evaluate(()=>{window.resolveFix();window.holdGPS=false});
+  assert.equal(await p.textContent('.pinCoord'),selected);
   await act('stashFoot');await fab();
   await p.waitForSelector('.draftCount:has-text("3 / 3")');await p.waitForSelector('.draftOpen img',{timeout:4000});assert.match(await p.textContent('.footShelf'),/足迹草稿 3/);await shot('shelf');
   assert.doesNotMatch(await p.textContent('.footShelf'),/[°′″]|· 0 张照片/);

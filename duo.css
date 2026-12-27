@@ -676,3 +676,14 @@ dialog.placeDialog{position:fixed;bottom:auto;max-height:calc(var(--vhSearch) - 
 
 
 .footShelf .draftOpen:disabled{opacity:1;cursor:default}
+
+.footLocation .locPanel{padding:10px 12px 12px;background:var(--soft);border-radius:16px}
+.locPanel .locStatus,.locPanel .locActions button{display:flex;align-items:center;gap:8px}
+.locPanel .locStatus{min-height:36px;font-size:14px}
+.locPanel .locStatus button{margin-left:auto;min-height:36px;padding:0 3px;font-size:13px;white-space:nowrap}
+.locStatus i{width:8px;height:8px;border-radius:50%;background:var(--rose);margin-inline:4px}
+.locPanel .locActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.locPanel .locActions button{background:var(--paper);padding:0 4px;justify-content:center;font-size:14px;min-height:42px;border-radius:12px}
+.locActions svg{width:16px;height:16px}
+@media(prefers-reduced-motion:no-preference){.locPulse{animation:locPulse 1.4s ease-out infinite}}
+@keyframes locPulse{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--rose) 30%,transparent)}to{box-shadow:0 0 0 7px transparent}}
