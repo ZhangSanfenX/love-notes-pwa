@@ -18,7 +18,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
      pair={rev:1,visits:{},places:[],wishes:[],moods:{},avatars:{},prefs:{},palette:{shared:paletteData()}};
      pullPair=async()=>{};window.queries=0;cloud.request=async(path,method,args)=>{
       if(path==='/api/search-place'){
-       if(args.nearby)return {rows:['星光咖啡馆','图书馆','图书馆','湖畔公园','约一杆台球俱乐部','家佳乐便利店'].map(name=>({name,coords:[34.381,108.972]}))};
+       if(args.nearby){
+        window.lastNear=args.near;
+        if(window.delayNearby)return new Promise(resolve=>window.finishNearby=()=>resolve({rows:[{name:'旧位置',coords:args.near}]}));
+        return {rows:['星光咖啡馆','图书馆','图书馆','湖畔公园','约一杆台球俱乐部','家佳乐便利店'].map(name=>({name,coords:args.near}))}}
        window.queries++;
        if(args.query==='北京大学'){
         if(args.nationwide)return new Promise(resolve=>window.finishWide=()=>resolve({source:'amap',nationwide:true,rows:[{name:'北京大学',coords:[39.99,116.31]}]}));
@@ -67,10 +70,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await act('stashFoot');await p.waitForSelector('.footEditor',{state:'detached'});
   await start('CSX');await fab();await p.waitForSelector('[data-act=useCurrent]');
   await start();await fab();await act('draft0');assert.equal(await name.inputValue(),'第一个地点');
+  assert.ok(await strip.isHidden());await name.fill('');await p.waitForSelector('.nearNames button');await name.fill('第一个地点');
   assert.equal(await p.locator('.orderPhotos img').count(),1);
   await act('stashFoot');await fab();await act('create');await act('searchInstead');
   await p.fill('#searchCity','西安');await p.fill('.placeSearch [type=search]','陕西科技大学');await p.click('.placeSearch .primary');
   await p.click('#found .result');await p.waitForSelector('.footEditor');assert.equal(await name.inputValue(),'陕西科技大学西安校区');
+  await p.waitForSelector('.nearNames button');
+  assert.deepEqual(await p.evaluate(()=>window.lastNear),[34.38,108.97]);
   await act('moveFoot');await shot('adjust');await act('findPin');
   assert.equal(await p.locator('[data-act=searchMap]').count(),0);
   await p.fill('#searchCity','西安');await p.fill('.placeSearch [type=search]','陕西科技大学');await p.click('.placeSearch .primary');
@@ -78,11 +84,16 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await act('moveFoot');await p.locator('.footPicker').click({position:{x:80,y:125}});await act('usePin');
   assert.equal(await name.inputValue(),'');
   assert.match(await p.textContent('.pinCoord'),/^E [^·]+\nN [^·]+$/);
-  await name.fill('第二个地点');await act('stashFoot');await fab();await act('create');
+  await p.waitForSelector('.nearNames button');
+  assert.notDeepEqual(await p.evaluate(()=>window.lastNear),[34.38,108.97]);
+  await name.fill('第二个地点');
+  await act('moveFoot');await p.locator('.footPicker').click({position:{x:195,y:180}});await act('usePin');
+  assert.equal(await name.inputValue(),'第二个地点');assert.ok(await strip.isHidden());
+  await act('stashFoot');await fab();await act('create');
   await p.evaluate(()=>window.holdGPS=true);
   await act('useCurrent');await p.waitForSelector('.locPulse');await name.fill('正在写');
   await p.evaluate(()=>window.resolveFix(34.3813,108.97186));
-  await p.waitForSelector('.nearNames button',{state:'attached'});
+  await p.waitForSelector('.pinCoord');
   assert.equal(await name.inputValue(),'正在写');assert.ok(await p.locator('.nearNames').isHidden());
   await name.fill('');await p.waitForSelector('.nearNames button');
   await p.click('.footEditor .modal-foot [data-close]');await fab();await act('create');await act('useCurrent');
@@ -98,6 +109,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await act('stashFoot');await fab();await act('draft0');assert.equal(await name.inputValue(),'待定位');
   await p.evaluate(()=>window.holdGPS=true);await act('retryGPS');await p.waitForSelector('.locPulse');
   await name.fill('');await act('pickPlace');await act('usePin');
+  await p.waitForSelector('.nearNames button');
   const selected=await p.textContent('.pinCoord');
   await p.evaluate(()=>{window.resolveFix();window.holdGPS=false});
   assert.equal(await p.textContent('.pinCoord'),selected);
@@ -122,6 +134,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.click('dialog[open] .modal-foot [data-close]');
   if(await p.locator('.leaflet-popup-close-button').count())await p.locator('.leaflet-popup-close-button').first().click();
   await p.locator('#atlas').click({position:{x:140,y:185}});await act('pin');
+  await p.waitForSelector('.nearNames button');
   await name.fill('满额直接发布');await p.locator('.rateStar').first().click();
   await p.evaluate(()=>Object.defineProperty(navigator,'onLine',{get:()=>false,configurable:true}));
   await act('stashFoot');await act('publishNow');await p.waitForSelector('.footEditor',{state:'detached'});await fab();
@@ -133,6 +146,22 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.waitForSelector('.footEditor',{state:'detached'});await fab();
   await p.waitForSelector('[data-act=useCurrent]');
   assert.equal(await p.evaluate(()=>testing.jobs.pending().length),2);
+  await p.click('dialog[open] .modal-head [data-close]');
+  await p.evaluate(async()=>{
+   Object.defineProperty(navigator,'onLine',{get:()=>true,configurable:true});
+   window.delayNearby=true;
+   await testing.newPlace([31,110])
+  });
+  await p.waitForFunction(()=>!!window.finishNearby);
+  await p.evaluate(()=>window.delayNearby=false);
+  await act('moveFoot');await p.locator('.footPicker').click({position:{x:55,y:105}});await act('usePin');
+  await p.waitForSelector('.nearNames button');await p.evaluate(()=>window.finishNearby());
+  assert.doesNotMatch(await strip.textContent(),/旧位置/);
+  await p.click('.footEditor .modal-foot [data-close]');
+  await p.evaluate(()=>testing.newPlace([31,111],'已有名称',{id:'saved',name:'已有名称',score:4,photos:[]}));
+  assert.equal(await name.inputValue(),'已有名称');assert.ok(await strip.isHidden());
+  await name.fill('');await p.waitForSelector('.nearNames button');
+  assert.deepEqual(await p.evaluate(()=>window.lastNear),[31,111]);
   assert.deepEqual(errors,[]);console.log('PASS drafts, restart, photo, accounts, GPS, manual fallback, search name, DMS, capacity, removal')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

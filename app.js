@@ -1792,7 +1792,15 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
   options.hidden=!options.childElementCount||!!(controls.name.value.trim()&&controls.name.value!==suggested);
   for(const b of options.children)b.setAttribute('aria-pressed',String(b.textContent===suggested))
  }
- controls.name.addEventListener('input',()=>{suggested='';refreshNames()});
+ let namesTicket=-1;
+ function loadNames(){
+  if(!coords||namesTicket===attempt)return;
+  // Defer the lookup for saved or typed names until the field is cleared.
+  if(controls.name.value.trim()&&controls.name.value!==suggested)return;
+  namesTicket=attempt;
+  nearbyNames(coords,attempt)
+ }
+ controls.name.addEventListener('input',()=>{suggested='';refreshNames();loadNames()});
  async function nearbyNames(fix,ticket){
   const saved=localPlaces().filter(p=>validPoint(p.coords));
   function drawNames(rows){
@@ -1827,7 +1835,7 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
  function selectPoint(next,label){
   if(!d.open||id!==accountId()||!validPoint(next))return;
   if(!label&&coords&&Math.abs(next[0]-coords[0])+Math.abs(next[1]-coords[1])<0.00001)return;
-  attempt++;options.replaceChildren();options.hidden=true;
+  attempt++;options.scrollLeft=0;options.replaceChildren();options.hidden=true;
   coords=next;
   if(!controls.name.value.trim()||controls.name.value===suggested){
    suggested=(label||'').slice(0,45);
@@ -1841,6 +1849,7 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
   if(coords){
    locationBox.innerHTML=button(pinHeader(coords),'moveFoot','pinHeader');
    bind(locationBox,'moveFoot',()=>pickFootLocation(coords,selectPoint));
+   loadNames();
    return
   }
   const loading=status==='loading';
@@ -1864,7 +1873,7 @@ async function newPlace(coords,name='',entry=null,draft=null,autoName=false){
   if(!validPoint(fix))return showLocation('failed');
   coords=fix;
   if(!draft)originalCoords=fix;
-  showLocation();nearbyNames(fix,ticket)
+  showLocation()
  }
  if(!coords&&!draft&&!entry)locateHere();else showLocation();
  const file=$('input[type=file]',d),grid=$('.footGrid',d),save=$('.modal-foot .primary',d);
