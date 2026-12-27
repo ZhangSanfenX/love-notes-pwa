@@ -650,9 +650,14 @@ dialog.placeDialog{position:fixed;bottom:auto;max-height:calc(var(--vhSearch) - 
 .footShelf,.coordChoices{display:grid;gap:10px}
 .footShelf>div{background:var(--soft);border-radius:16px;display:flex;align-items:center}
 .footShelf .draftOpen,.coordChoices button{display:grid;min-width:0;gap:5px;text-align:left;color:var(--ink);padding:13px 15px}
-.footShelf .draftOpen{flex:1;background:transparent}
+.footShelf .draftOpen{flex:1;background:transparent;grid-template-columns:36px minmax(0,1fr);gap:4px 11px;align-items:center;padding:13px 0 13px 13px}
+.footShelf .draftOpen img{grid-row:1/3;width:36px;height:36px;border-radius:10px;object-fit:cover}
+.footShelf .draftOpen svg{grid-row:1/3;color:var(--rose);background:var(--paper);padding:8px;border-radius:12px;width:36px;height:36px;box-sizing:border-box}
+.footShelf .draftOpen strong{font-size:15px;line-height:1.4}
+.footShelf .draftOpen small{font-variant-numeric:tabular-nums;font-size:12px}
+
 .footShelf .draftOpen>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.footShelf .draftOpen span,.footShelf small,.coordChoices small{font-size:13px;font-weight:400;color:var(--muted)}
+.footShelf small,.coordChoices small{font-size:13px;font-weight:400;color:var(--muted)}
 .footShelf .plain{flex:none;font-size:21px;width:44px;padding:0}
 .coordChoices button.selected{box-shadow:inset 0 0 0 1.5px var(--rose);color:var(--rose)}
 [data-act=footFormat]{margin-top:8px}

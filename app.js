@@ -1471,6 +1471,9 @@ function footIndex(op='list',key,value){
   };
   q.onsuccess=()=>{
    rows=q.result||[];
+   const freeSlot=()=>[1,2,3].find(n=>!rows.some(r=>r.slot===n));
+   for(const row of rows)row.slot??=freeSlot();
+   const slot=rows.find(r=>r.key===key)?.slot??freeSlot();
    if(op==='list')return;
    if(op==='get'){read=store.get(record(key));return}
    if(op==='clear'){rows.forEach(r=>store.delete(record(r.key)));rows=[]}
@@ -1478,7 +1481,7 @@ function footIndex(op='list',key,value){
     rows=rows.filter(r=>r.key!==key);
     if(op==='save'){
      if(rows.length>=3){failure=draftLimit;tx.abort();return}
-     rows.unshift({key,name:value.name,summary:value.text.slice(0,56),coords:value.coords,count:value.photos.length,at:Date.now()});
+     rows.unshift({key,slot,name:value.name,summary:value.text.slice(0,56),coords:value.coords,count:value.photos.length,at:Date.now()});
      store.put(value,record(key))
     }else store.delete(record(key))
    }
@@ -1515,12 +1518,29 @@ function showFootShelf(start,saveCurrent){
    $('.draftAlert',d).textContent=footDrafts.size>=3?'删除一条即可腾出位置。当前手记会保留在编辑页。':'已有空位，可以暂存当前手记。'
   }
   const rows=[...footDrafts.values()],box=$('.footShelf',d);
-  box.innerHTML=rows.map((r,i)=>'<div>'+button('<strong>'+esc(r.name||'未命名地点')+'</strong><span>'+esc(r.summary||coordinateLabel(r.coords))+'</span><small>'+new Date(r.at).toLocaleString('sv-SE').slice(5,16)+' · '+r.count+' 张照片</small>','draft'+i,'draftOpen')+button('×','remove'+i,'plain')+'</div>').join('');
+  box.innerHTML=rows.map((r,i)=>{
+   const title=r.name.trim()||r.summary.trim()||'足迹草稿 '+r.slot;
+   const dt=new Date(r.at),stamp=dt.toLocaleString('sv-SE').slice(dt.getFullYear()===new Date().getFullYear()?5:0,16);
+   const meta=(dt.toDateString()===new Date().toDateString()?'今天 '+stamp.slice(-5):stamp)+(r.count?' · '+r.count+' 张照片':'');
+   const icon='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Zm0 0v6h6M8 13h8M8 17h5"/></svg>';
+   return '<div>'+button(icon+'<strong>'+esc(title)+'</strong><small>'+esc(meta)+'</small>','draft'+i,'draftOpen')+button('×','remove'+i,'plain')+'</div>'
+  }).join('');
   rows.forEach((r,i)=>{
-   if(manage)$('[data-act=draft'+i+']',box).disabled=true;
+   const open=$('[data-act=draft'+i+']',box);
+   if(r.count){
+    const icon=$('svg',open),owner=accountId();
+    storage.read('foot-draft:'+owner+':'+r.key,null).then(data=>{
+     const src=data?.photos?.[0];
+     if(!src?.startsWith('data:image/'))return;
+     const img=new Image();img.alt='';img.draggable=false;
+     img.onload=()=>{if(icon.isConnected&&owner===accountId())icon.replaceWith(img)};
+     img.src=src
+    }).catch(()=>{})
+   }
+   if(manage)open.disabled=true;
    else bind(box,'draft'+i,()=>resumeFoot(r.key,d));
    const del=$('[data-act=remove'+i+']',box);
-   del.setAttribute('aria-label','删除暂存 '+(r.name||i+1));
+   del.setAttribute('aria-label','删除暂存 '+$('strong',open).textContent);
    del.onclick=()=>confirmAction('删除这条暂存？','只移除本机草稿，已发布的足迹不受影响。',async()=>{await footIndex('remove',r.key);draw()})
   })
  }
