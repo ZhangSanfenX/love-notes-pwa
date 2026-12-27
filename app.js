@@ -2237,7 +2237,7 @@ function mapTools(m,map,places){
  let marker;
  function point(coords,name,picked=false){
   if(!m.isConnected)return;
-  seq++;marker?.remove();map.setView(coords,picked?map.getZoom():16);scrollPage(0);
+  seq++;marker?.remove();map.setView(coords,picked?map.getZoom():16);
   const action=button('＋ 标记这里','pin','primary');
   marker=L.marker(coords,{icon:L.divIcon({className:'chosenPin',html:'<i></i>',iconSize:[20,20]})}).addTo(map);
   const popup=document.createElement('div');popup.className='pinPopup';
@@ -2277,7 +2277,10 @@ function mapTools(m,map,places){
  bind(m,'lookup',()=>searchPlaces());
  function searchPlaces(create=false){
   ++seq;
-  openPlaceSearch(places,create?(coords,name)=>newPlace(coords,name,null,null,!!name):point,manual)
+  openPlaceSearch(places,(coords,name)=>{
+   if(create)return newPlace(coords,name,null,null,!!name);
+   point(coords,name);scrollPage(0)
+  },manual)
  }
  return point;
 }

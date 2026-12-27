@@ -15,6 +15,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    if(file==='app.js')return route.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(src,'utf8')+`
     window.testing={editTripColors,showMap,editEvent,editStyle,openTarget,route(target){openTarget(target);return [page,mapMode,extra]},simulate(){
      window.calls=[];
+     Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(ok,fail){
+      window.finishLocation=()=>window.failLocation?fail():ok({coords:{latitude:31.23,longitude:121.47}})
+     }}});
      pair={visits:{110000:{ZYW:[],CSX:[]}},palette:{shared:paletteData()},places:[],avatars:{},moods:{},wishes:[]};
      cloud.state.session={user:{username:'ZYW',id:'test'}};watchedUser='test';
      cloud.sync=async()=>{calls.push('journal');cloud.status='已同步'};
@@ -37,6 +40,19 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    await p.waitForTimeout(400)
   };
   await nav.click();await selected(0);
+  await p.waitForFunction(()=>!!window.finishLocation);
+  const y=await p.evaluate(()=>{
+   const rows=document.querySelector('#footRows'),page=document.querySelector('#page-scroll');
+   rows.style.minHeight='1800px';page.scrollTop=580;
+   return page.scrollTop
+  });
+  assert.ok(y>400);
+  await p.evaluate(fail=>{window.failLocation=fail;finishLocation()},process.argv.includes('--deny'));
+  await p.waitForSelector('.chosenPin',{state:'attached'});
+  await p.waitForTimeout(400);
+  assert.equal(await p.locator('#page-scroll').evaluate(el=>el.scrollTop),y);
+  await p.evaluate(()=>{document.querySelector('#footRows').style.minHeight='';document.querySelector('#page-scroll').scrollTop=0});
+
   await swipe('.mapSwitch',true);await selected(0);
   const touch=await p.context().newCDPSession(p);
   async function touchLeft(selector){
