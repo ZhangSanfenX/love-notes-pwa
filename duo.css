@@ -613,20 +613,25 @@ dialog.placeDialog{position:fixed;bottom:auto;max-height:calc(var(--vhSearch) - 
 .moodStory{padding:10px 14px;background:var(--soft);border-radius:18px;margin:0 0 12px}
 .moodStory .dayMood{padding:0;min-height:58px}
 .moodStory p,.pendingCopy{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.72}
-.moodStory p{margin:6px 0 4px;font-size:15px}
-.moodStory p:not(.expanded){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.moodStory p{margin:4px 0 6px;font-size:15px;line-height:1.65}
 .moodStory .plain{padding:6px 0;min-height:32px;font-size:13px}
 .moodStory [hidden]{display:none}
 .footActions .likeFoot{margin-right:auto;font-weight:600;background:none;color:var(--muted)}
 .footActions .likeFoot.liked{color:var(--rose);background:var(--soft)}
 .footThumb img[role=button]{cursor:zoom-in}
-.reviewGrid .footThumb button{border:1.5px solid white;box-shadow:0 1px 5px #0003}
-.reviewGrid .footThumb button[aria-pressed=true]{background:var(--rose);color:white}
-.reviewGrid .footThumb:has([aria-pressed=false]) img{opacity:.55}
 .orderPhotos .footThumb img{touch-action:none;user-select:none;-webkit-touch-callout:none}
 .orderPhotos .held{z-index:5;opacity:.95;box-shadow:0 8px 22px #0004;pointer-events:none}
-.orderPhotos .target{outline:3px solid var(--rose);outline-offset:-3px;opacity:.6}
 @media(prefers-reduced-motion:no-preference){
  .footActions .liked{animation:footLiked .3s ease-out}
  @keyframes footLiked{50%{transform:scale(1.13)}}
 }
+.orderPhotos.sorting .footThumb:not(.held){transition:transform .19s cubic-bezier(.18,.8,.25,1)}
+.orderPhotos.sorting .footThumb button{opacity:0;pointer-events:none}
+.orderPhotos.sorting .held{outline:2px solid var(--paper);transition:none}
+@media(prefers-reduced-motion:reduce){.orderPhotos.sorting .footThumb:not(.held){transition:none}}
+.moodStory .dayMood{border-bottom:0;grid-template-columns:30px max-content minmax(0,1fr) 48px}
+.moodStory .dayMood .grow{font-size:13px;color:var(--rose);background:var(--paper);border-radius:20px;justify-self:start;padding:4px 10px}
+.moodStory .dayMood img:not(.avatar img){width:48px;height:48px}
+.moodStory:has(p) .dayMood{border-bottom:1px solid var(--line);margin-bottom:10px;padding-bottom:6px}
+.moodStory:not(:has(p)) .dayMood .grow{color:var(--muted);background:none;justify-self:end;grid-column:3/-1;padding:0}
+.moodStory:not(:has(p)) .dayMood:has(>img) .grow{grid-column:3;justify-self:start;color:var(--rose)}

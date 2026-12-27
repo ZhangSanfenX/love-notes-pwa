@@ -16,7 +16,13 @@ export function createOutbox(database,account,upload,notify){
   if(!id)return loading=Promise.resolve();
   const key=prefix(id);
   return loading=transact('readonly',s=>s.getAll(IDBKeyRange.bound(key,key+'\uffff'))).then(rows=>{
-   if(epoch===generation)entries=rows.sort((a,b)=>a.created-b.created)
+   if(epoch!==generation)return;
+   entries=rows.sort((a,b)=>a.created-b.created);
+   // 2.1.5 already persisted the creation time, but did not send it.
+   for(const job of entries)if(job.action.op==='mood'&&!job.action.savedAt){
+    job.action.savedAt=job.created;
+    if(job.error==='请检查填写的内容和日期')delete job.error
+   }
   }).catch(e=>{if(epoch===generation)loading=null;throw e})
  }
  const pending=()=>account()===owner?entries:[];
@@ -26,6 +32,7 @@ export function createOutbox(database,account,upload,notify){
   await load();
   if(id!==account())throw Error('账号已切换');
   const job={action:{...action,operationId:action.operationId||crypto.randomUUID()},created:Date.now()};
+  if(action.op==='mood')job.action.savedAt=job.created;
   job.key=prefix(id)+job.action.operationId;
   await transact('readwrite',s=>s.add(job,job.key));
   if(account()!==id)return;
