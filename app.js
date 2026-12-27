@@ -1,3 +1,4 @@
+import {applyLike,likeLabel} from './foot-likes.js';
 import {createOutbox} from './outbox.js';
 import {chooseDate,installDates} from './pretty-date.js';
 installDates(sheet);
@@ -173,7 +174,13 @@ function chooseMood(tiger,mood,callback){return openEmojiPicker({sheet,pet,MOODS
 
 const localExpansion=new Map();
 function scrollPage(y){const root=readingRoot();if(root)root.scrollTop=y;}
-function refreshNotes(preserve=true){if(page!=='notes')return;const saved=preserve?captureReading():null;if(saved?.y>0&&saved.expanded&&saved.key){if(saved.key.startsWith('local:'))localExpansion.set(saved.key.slice(6),true);else cloudUi?.preserveOpen(saved.key);}renderNotes();restoreReading(saved);if(!preserve)scrollPage(0);$('#main')?.setAttribute('aria-busy','false');}
+function refreshNotes(preserve=true){if(page!=='notes')return;const saved=preserve?captureReading():null;if(saved?.y>0&&saved.expanded&&saved.key){if(saved.key.startsWith('local:'))localExpansion.set(saved.key.slice(6),true);else cloudUi?.preserveOpen(saved.key);}const main=mainEl();
+ const keep=preserve&&me()&&main?.journalOwner===accountId()&&(
+  extra==='wishes'&&!!$('.wishBoard',main)||
+  extra==='album'&&main.albumUnchanged?.()||
+  !extra&&cloudUi?.refreshList()
+ );
+ if(!keep)renderNotes();restoreReading(saved);if(!preserve)scrollPage(0);$('#main')?.setAttribute('aria-busy','false');}
 function flushCloudView(){if(page!=='notes'||!cloudDirty)return;if(touchReading||performance.now()-lastReadingScroll<250){clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,280);return;}if(!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea')){cloudDirty=false;refreshNotes();}}
 function updateCloudView(kind='data'){if(kind==='status'&&!cloud?.busy)queueMicrotask(checkConflicts);cloudUi?.updateStatus();if(watchedUser!==cloud?.session?.user.id){wishDraft='';wishQuery='';document.querySelector('dialog.wishEditor[open]')?.close();footDrafts.clear();draftAccount=null;footStart=null;document.querySelectorAll("dialog.footOwned").forEach(d=>d.close());if(!me())for(let u of people){caches.delete('duo-photos-'+u);idbPair(u,null)}watchedUser=cloud?.session?.user.id;bindPersonalSettings();pair=null;selectedMoodDate='';jobs.load().then(()=>{if(jobs.pending().length){render();jobs.flush()}}).catch(tip);pairCheck=0;mediaMemory.clear();extra="";if(me())pullPair(true);else if(page==='settings')setTimeout(render,0);armLiveSync(true,true);}if(kind==='status')return;cloudDirty=true;if(page==='notes')$('#main')?.setAttribute('aria-busy','true');clearTimeout(cloudRefreshTimer);cloudRefreshTimer=setTimeout(flushCloudView,90);}
 function armLiveSync(immediate=false,force=false){clearTimeout(liveTimer);if(storage?.needsReview||document.visibilityState!=='visible'||!navigator.onLine||!cloud?.session)return;liveTimer=setTimeout(async()=>{await cloud.probe(force);armLiveSync();},immediate?Math.max(0,5000-(Date.now()-cloud.lastProbe)):syncDelay(page==='notes',cloud.probeFailures));}
@@ -308,7 +315,7 @@ async function boot(){
  const catalog=loadEmojiCatalog().catch(()=>null);
  db=await openDb();
  rememberWorkspace(db.name).catch(()=>{});
- storage=new ResilientStorage(db);state=await readDb();state.events||=[];state.notes||=[];cloud=await new CloudJournal(db,updateCloudView).load();await nativeStart();await catalog;cloud.calendar=new CalendarSync(cloud,()=>state,async next=>{validate(next);const savedPage=page,saved=page==='home'?captureCalendarReading():{y:readingRoot()?.scrollTop||0};await commit(next);if(page!=='notes'&&page===savedPage){if(page==='home'){const sorting=$('#event-list.sorting');if(sorting)sorting.addEventListener('orderend',()=>{if(sorting.isConnected){const pos=readingRoot().scrollTop;renderHome();scrollPage(pos)}},{once:true});else{renderHome();restoreCalendarReading(saved);}}else{render();scrollPage(saved.y);}}});cloudUi=cloudInterface({cloud,mediaAttr,refreshAll,accountChanged:()=>{render();pullPair(true,true)},avatar,foldAll:()=>!!state.journalCollapsed,collapseAll:collapseNotes,captureReading,restoreReading,scrollTop:()=>readingRoot()?.scrollTop||0,scrollTo:scrollPage,sheet,button,field,esc,pet,MOODS,chooseMood,chooseFile,imageFromFile,originalFile,addJournalPhotos,gallery:(photos,index)=>openPhotoGallery(sheet,photos,index),toast,today,localNotes:()=>state.notes,refresh:refreshNotes,confirm:confirmAction,exportCloud:data=>{download(new Blob([JSON.stringify({format:'lovenotes-cloud-readable-backup',version:1,data},null,2)],{type:'application/json'}),'云端日记缓存备份-'+today()+'.json');toast('备份包含私人内容，请妥善保存；不含登录令牌');}});watchedUser=cloud.session?.user.id;bindPersonalSettings();await jobs.load().catch(tip);if(me()){try{pair=await idbPair(me());if(pair?.prefs?.partnerName&&!state.partnerName)state.partnerName=pair.prefs.partnerName}catch{}}pullPair(true).catch(()=>{});const url=new URL(location.href);
+ storage=new ResilientStorage(db);state=await readDb();state.events||=[];state.notes||=[];cloud=await new CloudJournal(db,updateCloudView).load();await nativeStart();await catalog;cloud.calendar=new CalendarSync(cloud,()=>state,async next=>{validate(next);const savedPage=page,saved=page==='home'?captureCalendarReading():{y:readingRoot()?.scrollTop||0};await commit(next);if(page!=='notes'&&page!=='map'&&page===savedPage){if(page==='home'){const sorting=$('#event-list.sorting');if(sorting)sorting.addEventListener('orderend',()=>{if(sorting.isConnected){const pos=readingRoot().scrollTop;renderHome();scrollPage(pos)}},{once:true});else{renderHome();restoreCalendarReading(saved);}}else{render();scrollPage(saved.y);}}});cloudUi=cloudInterface({cloud,mediaAttr,refreshAll,accountChanged:()=>{render();pullPair(true,true)},avatar,foldAll:()=>!!state.journalCollapsed,collapseAll:collapseNotes,captureReading,restoreReading,scrollTop:()=>readingRoot()?.scrollTop||0,scrollTo:scrollPage,sheet,button,field,esc,pet,MOODS,chooseMood,chooseFile,imageFromFile,originalFile,addJournalPhotos,gallery:(photos,index)=>openPhotoGallery(sheet,photos,index),toast,today,localNotes:()=>state.notes,refresh:refreshNotes,confirm:confirmAction,exportCloud:data=>{download(new Blob([JSON.stringify({format:'lovenotes-cloud-readable-backup',version:1,data},null,2)],{type:'application/json'}),'云端日记缓存备份-'+today()+'.json');toast('备份包含私人内容，请妥善保存；不含登录令牌');}});watchedUser=cloud.session?.user.id;bindPersonalSettings();await jobs.load().catch(tip);if(me()){try{pair=await idbPair(me());if(pair?.prefs?.partnerName&&!state.partnerName)state.partnerName=pair.prefs.partnerName}catch{}}pullPair(true).catch(()=>{});const url=new URL(location.href);
  if(url.searchParams.has('target')||url.searchParams.has('shared')){
   if(cloud.session)openTarget(url.searchParams.get('target')||'shared');
   url.searchParams.delete('target');url.searchParams.delete('shared');history.replaceState(null,'',url);
@@ -442,11 +449,20 @@ function queued(op){return jobs.pending().filter(j=>j.action.op===op)}
 function refreshLocal(a){
  if(!state||!mainEl())return;
  if(a.code){atlas?.updateCities?.([a.code]);return}
- if(page==='map'&&!mapMode&&atlas?.updatePlaces){atlas.updatePlaces(localPlaces(),a.op==='avatar');return}
+ if(page==='map'&&!mapMode&&atlas?.updatePlaces){
+  if(['place','editPlace','deletePlace','likePlace','comment','avatar'].includes(a.op))atlas.updatePlaces(localPlaces(),a.op==='avatar');
+  return
+ }
  if(page==='together'&&a.op==='mood'){
   const y=readingRoot().scrollTop;dashboard();scrollPage(y);return
  }
- if(page==='settings'||a.op==='avatar'||page==='notes'&&['wishes','album'].includes(extra)){
+ if(page==='notes'&&extra==='album'&&a.op!=='avatar'){
+  if(['place','editPlace','deletePlace'].includes(a.op))refreshNotes();
+  return
+ }
+ if(page==='notes'&&extra==='wishes'&&!['wish','avatar'].includes(a.op))return;
+ if(page==='settings'&&a.op!=='avatar')return;
+ if(a.op==='avatar'||page==='notes'&&extra==='wishes'){
   const y=readingRoot().scrollTop;render();scrollPage(y)
  }
 }
@@ -465,9 +481,7 @@ function localPlaces(){
   }else if(old&&a.op==='comment'){
    list[i]={...old,comments:[...old.comments,{owner:me(),text:a.text,pending:true}]}
   }else if(old&&a.op==='likePlace'){
-   const likes=new Set(old.likes);
-   if(a.checked)likes.add(me());else likes.delete(me());
-   list[i]={...old,likes:[...likes]}
+   list[i]={...old};applyLike(list[i],me(),a)
   }
  }
  return list
@@ -526,6 +540,13 @@ function duoRequest(action){
   if(result.wishes)result.wishes.sort(wishOrder);
   if(!pair){for(const key of ['visits','moods','avatars'])result[key]??={};for(const key of ['places','wishes'])result[key]??=[]}
   const kinds=new Set(changes.map(x=>x.kind));
+  if(result.places&&page==='notes'&&extra==='album'&&pair?.places){
+   const previous=new Map(pair.places.map(p=>[p.id,p]));
+   if(result.places.length===previous.size&&result.places.every(p=>{
+    const old=previous.get(p.id);
+    return old&&old.createdAt===p.createdAt&&old.photos.length===p.photos.length&&old.photos.every((src,i)=>src===p.photos[i])&&String(old.photoTimes)===String(p.photoTimes)
+   }))kinds.delete('places')
+  }
   if(owner===me()){
    const prefsChanged=await receive(result);
    if(!prefsChanged)kinds.delete('prefs')
@@ -802,7 +823,7 @@ function preferences(){
  }
 }
 function renderNotes(){
- let m=mainEl();const lastTab=tabPosition($('.duoTabs',m)),lastAlbum=tabPosition($('.albumTabs',m));if(!me())extra='';
+ let m=mainEl();m.journalOwner=accountId();m.albumUnchanged=null;const lastTab=tabPosition($('.duoTabs',m)),lastAlbum=tabPosition($('.albumTabs',m));if(!me())extra='';
  if(!extra){journalBase();let head=$('.journal-heading',m),bar=$('.journal-sticky',m);if(head&&bar)bar.prepend(head);if(!me()){$('.cloud-account',m)?.remove();return}$('.cloud-account',m)?.remove()}
  else{m.onclick=null;installCompose(null);m.innerHTML=''}
  let scope=extra||cloudUi.scope();
@@ -831,6 +852,7 @@ function renderNotes(){
   switchNotes(sections[sections.indexOf(scope)+step])
  });
  if(extra==='album'){
+ function albumRows(){
  const rows=[];
  function collect(item,shared){
   (item.photos||[]).forEach((src,i)=>{
@@ -841,6 +863,13 @@ function renderNotes(){
  if(albumFilter!==2)cloud.list('shared').forEach(n=>collect(n,true));
  if(albumFilter!==1)localPlaces().forEach(n=>collect(n,false));
  rows.sort((x,y)=>y.at-x.at);
+  return rows
+ }
+ const rows=albumRows();
+ m.albumUnchanged=()=>{
+  const current=albumRows();
+  return rows.length===current.length&&rows.every((r,i)=>r.src===current[i].src&&Object.is(r.at,current[i].at))
+ };
  const photos=rows.map(x=>x.src),groups=new Map();
  rows.forEach(({at,src},i)=>{
   const dt=new Date(at),title=at?dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月':'时间未知';
@@ -1281,7 +1310,7 @@ async function showMap(){
     const samePhotos=item&&item.photos.length===p.photos.length&&item.photos.every((src,j)=>src===p.photos[j]);
     if(samePhotos&&!avatars&&item.comments===p.comments&&
        ['owner','name','text','score','version','createdAt','updatedAt','pending','error'].every(k=>item[k]===p[k])){
-     paintFootLike($('.likeFoot',row),p.likes);
+     paintFootLike($('.likeFoot',row),p);
     }else{
      // Keep the live grid attached even when sync replaces the whole data object.
      const grid=samePhotos&&$('.footGrid',row);
@@ -1375,7 +1404,7 @@ function footParts(p,i,detail,skipGrid){
  const header='<span class="footAuthor">'+avatar(p.owner)+'<span>'+esc(p.owner)+'<small class="footTimes" title="'+uploaded+(edited?' · '+edited:'')+'">'+
   (detail?uploaded+(edited?'<br>'+edited:''):compact)+'</small></span></span><span class="footLocation">'+esc(p.name)+'<small aria-label="'+p.score+' 星">'+'★'.repeat(p.score)+'</small></span>';
  const liked=p.likes?.includes(me());
- const actions=p.pending?button('查看同步状态','syncFoot'+i,'plain'):button((liked?'♥':'♡')+' '+(p.likes?.length||'赞'),'likeFoot'+i,'likeFoot'+(liked?' liked':''))+(me()===p.owner?button('编辑','editFoot'+i,'plain')+button('删除','deleteFoot'+i,'plain'):'')+
+ const actions=p.pending?button('查看同步状态','syncFoot'+i,'plain'):button((liked?'♥':'♡')+' '+likeLabel(p),'likeFoot'+i,'likeFoot'+(liked?' liked':''))+(me()===p.owner?button('编辑','editFoot'+i,'plain')+button('删除','deleteFoot'+i,'plain'):'')+
   (!detail?button('评论'+(p.comments.length?' · '+p.comments.length:''),'commentFoot'+i,'commentFoot'):'');
  return [(detail?'<div class="footHead">'+header+'</div>':button(header,'place'+i,'footHead'))+
  (text?'<p class="footText">'+esc(text)+'</p>':''),
@@ -1383,24 +1412,24 @@ function footParts(p,i,detail,skipGrid){
  (actions?'<div class="footActions">'+actions+'</div>':'')+
  (detail?p.comments:p.comments.slice(-2)).map(c=>'<div class="footComment">'+avatar(c.owner)+'<div><b>'+esc(c.owner)+'</b> '+esc(c.text)+'</div></div>').join('')];
 }
-function paintFootLike(like,likes=[]){
- if(!like)return;
- const checked=likes.includes(me());
+function paintFootLike(like,place){
+ if(!like||!place)return;
+ const checked=!!place.likes?.includes(me());
  like.setAttribute('aria-pressed',checked);
  like.classList.toggle('liked',checked);
- like.textContent=(checked?'♥ ':'♡ ')+(likes.length||'赞')
+ like.textContent=(checked?'♥ ':'♡ ')+likeLabel(place)
 }
 function wireFoot(root,p,i,dialog){
  p.photos.forEach((_,j)=>bind(root,'photo'+i+'-'+j,()=>viewMedia(p.photos,j)));
  bind(root,'syncFoot'+i,pendingPanel);
  const like=$('[data-act=likeFoot'+i+']',root);
  if(like){
-  paintFootLike(like,p.likes);
+  paintFootLike(like,p);
   like.onclick=async()=>{
    like.disabled=true;
    try{
     const ok=await send({op:'likePlace',id:p.id,checked:like.getAttribute('aria-pressed')!=='true'});
-    if(ok&&dialog?.open)paintFootLike(like,localPlaces().find(x=>x.id===p.id)?.likes)
+    if(ok&&dialog?.open)paintFootLike(like,localPlaces().find(x=>x.id===p.id))
    }finally{like.disabled=false}
   }
  }

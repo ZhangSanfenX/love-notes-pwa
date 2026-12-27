@@ -12,7 +12,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    if(u.hostname!=='localhost')return route.abort();
    const src=path.join(__dirname,'..',u.pathname.slice(1)||'index.html');
    if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(src,'utf8')+`
-    window.testing={get statePair(){return pair},jobs,coordinateLabel,footIndex,newPlace,refreshPlaces(avatars=false){
+    window.testing={journal(){
+      cloud.session.user.displayName='ZYW';cloud.sync=async()=>{};
+      const id='demo',now=new Date().toISOString();
+      cloud.state.items={[id]:{id,scope:'shared',owner:'CSX',author:'CSX',updatedAt:now,responses:[],note:{id,text:'带照片的手记',date:now,mood:0,tiger:false,photos:['./assets/sample0.jpg']}}};
+      openTarget('shared');render()
+    },get statePair(){return pair},jobs,coordinateLabel,footIndex,newPlace,refreshPlaces(avatars=false){
      pair.places=structuredClone(pair.places);
      atlas.updatePlaces(localPlaces(),avatars)
     },async start(who){
@@ -177,7 +182,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.waitForSelector('#footRows',{state:'attached'});
   await p.evaluate(()=>{
    Object.defineProperty(navigator,'onLine',{get:()=>false,configurable:true});
-   testing.statePair.places=[{id:'demo',coords:[34.38,108.97],name:'地点',owner:'CSX',photos:['./assets/sample0.jpg'],comments:[],likes:[],score:5}];
+   testing.statePair.places=[{id:'demo',coords:[34.38,108.97],name:'地点',owner:'CSX',photos:['./assets/sample0.jpg'],comments:[],likes:['CSX'],score:5}];
    testing.refreshPlaces()
   });
   const like=p.locator('#footRows .likeFoot');
@@ -186,7 +191,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   for(const value of ['true','false']){
    await like.click();await p.waitForFunction(v=>document.querySelector('#footRows .likeFoot').getAttribute('aria-pressed')===v,value);
    assert.ok(await p.evaluate(()=>originalImage.isConnected),'like must preserve the photo node');
+   const count=await like.textContent();
+   assert.match(count,value==='true'?/^♥ (322|314|520|701|71|999|279)$/:/^♡ 1$/);
    await p.evaluate(()=>testing.refreshPlaces(true));
+   assert.equal(await like.textContent(),count);
    assert.ok(await p.evaluate(()=>originalImage.isConnected),'sync must preserve the photo node')
   }
   await act('commentFootdemo');
@@ -199,6 +207,23 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.match(await p.textContent('#footRows .footComment'),/喜欢/);
   await p.evaluate(()=>{testing.statePair.places[0].photos=['./assets/sample1.jpg'];testing.refreshPlaces()});
   assert.ok(await p.evaluate(()=>!originalImage.isConnected),'changed photos must update');
+  await p.evaluate(()=>testing.journal());
+  await p.waitForSelector('[data-cloud-photo]');
+  await p.evaluate(async()=>{window.pic=document.querySelector('[data-cloud-photo]');await pic.decode()});
+  await p.click('[data-response]');
+  await p.fill('dialog[open] textarea','测试回应');
+  await p.click('dialog[open] .modal-foot .primary');
+  await p.waitForSelector('#cloud-list :text("测试回应")');
+  await p.waitForTimeout(450);
+  assert.ok(await p.evaluate(()=>pic.isConnected&&pic===document.querySelector('[data-cloud-photo]')),'reply must keep the photo');
+  await p.click('[data-fold]');
+  await p.waitForSelector('.compact-note');
+  await p.click('[data-fold]');
+  await p.waitForSelector('[data-cloud-photo]');
+  await act('album');
+  await p.waitForSelector('.albumContents img');
+  await act('shared');
+  await p.waitForSelector('[data-cloud-photo]');
   assert.deepEqual(errors,[]);console.log('PASS drafts, restart, photo, accounts, GPS, manual fallback, search name, DMS, capacity, removal')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
