@@ -1278,9 +1278,23 @@ async function showMap(){
     if(!item||item.name!==p.name||String(item.coords)!==String(p.coords)){
      marker.setLatLng(p.coords).setIcon(L.divIcon({className:'spot',iconSize:[104,34],iconAnchor:[52,34],html:'<b>♥ '+esc(p.name)+'</b>'})).addTo(map)
     }
-    row.innerHTML=footContent(p,p.id);
-    wireFoot(row,p,p.id);
-    bind(row,'place'+p.id,()=>{map.setView(p.coords,16);place(p)})
+    const samePhotos=item&&item.photos.length===p.photos.length&&item.photos.every((src,j)=>src===p.photos[j]);
+    if(samePhotos&&!avatars&&item.comments===p.comments&&
+       ['owner','name','text','score','version','createdAt','updatedAt','pending','error'].every(k=>item[k]===p[k])){
+     paintFootLike($('.likeFoot',row),p.likes);
+    }else{
+     // Keep the live grid attached even when sync replaces the whole data object.
+     const grid=samePhotos&&$('.footGrid',row);
+     if(grid){
+      const [head,,tail]=footParts(p,p.id,false,true);
+      while(grid.previousSibling)grid.previousSibling.remove();
+      while(grid.nextSibling)grid.nextSibling.remove();
+      grid.insertAdjacentHTML('beforebegin',head);
+      grid.insertAdjacentHTML('afterend',tail)
+     }else row.innerHTML=footContent(p,p.id);
+     wireFoot(row,p,p.id);
+     bind(row,'place'+p.id,()=>{map.setView(entry.item.coords,16);place(entry.item)})
+    }
    }
    if(rows.children[i]!==row)rows.insertBefore(row,rows.children[i]||null)
   })
@@ -1350,7 +1364,8 @@ function city(i){
  bind(d,'undo',()=>{confirmAction('撤销打卡？','会同时移除到访日期和同行确认。',()=>{send({op:'visit',code,remove:true},d)})})
 
 }
-function footContent(p,i,detail=false){
+function footContent(p,i,detail=false){return footParts(p,i,detail,false).join('')}
+function footParts(p,i,detail,skipGrid){
  const text=p.text==='未写评价'?'':p.text;
  const stamp=t=>new Date(t).toLocaleString('sv-SE').slice(0,16);
  const uploaded=p.pending?(p.error?'待处理':'已存本机 · 待同步'):p.createdAt?'上传 '+stamp(p.createdAt):'上传时间未知';
@@ -1362,30 +1377,34 @@ function footContent(p,i,detail=false){
  const liked=p.likes?.includes(me());
  const actions=p.pending?button('查看同步状态','syncFoot'+i,'plain'):button((liked?'♥':'♡')+' '+(p.likes?.length||'赞'),'likeFoot'+i,'likeFoot'+(liked?' liked':''))+(me()===p.owner?button('编辑','editFoot'+i,'plain')+button('删除','deleteFoot'+i,'plain'):'')+
   (!detail?button('评论'+(p.comments.length?' · '+p.comments.length:''),'commentFoot'+i,'commentFoot'):'');
- return (detail?'<div class="footHead">'+header+'</div>':button(header,'place'+i,'footHead'))+
- (text?'<p class="footText">'+esc(text)+'</p>':'')+
- (p.photos.length?'<div class="footGrid">'+p.photos.map((src,j)=>button('<img alt="足迹照片 '+(j+1)+'" '+mediaAttr(src)+'>','photo'+i+'-'+j,'footThumb')).join('')+'</div>':'')+
+ return [(detail?'<div class="footHead">'+header+'</div>':button(header,'place'+i,'footHead'))+
+ (text?'<p class="footText">'+esc(text)+'</p>':''),
+ (!skipGrid&&p.photos.length?'<div class="footGrid">'+p.photos.map((src,j)=>button('<img alt="足迹照片 '+(j+1)+'" '+mediaAttr(src)+'>','photo'+i+'-'+j,'footThumb')).join('')+'</div>':''),
  (actions?'<div class="footActions">'+actions+'</div>':'')+
- (detail?p.comments:p.comments.slice(-2)).map(c=>'<div class="footComment">'+avatar(c.owner)+'<div><b>'+esc(c.owner)+'</b> '+esc(c.text)+'</div></div>').join('');
+ (detail?p.comments:p.comments.slice(-2)).map(c=>'<div class="footComment">'+avatar(c.owner)+'<div><b>'+esc(c.owner)+'</b> '+esc(c.text)+'</div></div>').join('')];
+}
+function paintFootLike(like,likes=[]){
+ if(!like)return;
+ const checked=likes.includes(me());
+ like.setAttribute('aria-pressed',checked);
+ like.classList.toggle('liked',checked);
+ like.textContent=(checked?'♥ ':'♡ ')+(likes.length||'赞')
 }
 function wireFoot(root,p,i,dialog){
  p.photos.forEach((_,j)=>bind(root,'photo'+i+'-'+j,()=>viewMedia(p.photos,j)));
  bind(root,'syncFoot'+i,pendingPanel);
  const like=$('[data-act=likeFoot'+i+']',root);
  if(like){
-  let checked=!!p.likes?.includes(me());
-  like.setAttribute('aria-pressed',checked);
+  paintFootLike(like,p.likes);
   like.onclick=async()=>{
    like.disabled=true;
-   const ok=await send({op:'likePlace',id:p.id,checked:!checked});
-   like.disabled=false;
-   if(ok){
-    checked=!checked;like.setAttribute('aria-pressed',checked);like.classList.toggle('liked',checked);
-    like.textContent=(checked?'♥ ':'♡ ')+(localPlaces().find(x=>x.id===p.id)?.likes?.length||'赞')
-   }
+   try{
+    const ok=await send({op:'likePlace',id:p.id,checked:like.getAttribute('aria-pressed')!=='true'});
+    if(ok&&dialog?.open)paintFootLike(like,localPlaces().find(x=>x.id===p.id)?.likes)
+   }finally{like.disabled=false}
   }
  }
- bind(root,'commentFoot'+i,()=>place(p,true));
+ bind(root,'commentFoot'+i,()=>place(localPlaces().find(x=>x.id===p.id)||p,true));
  if(p.pending||p.owner!==me())return;
  bind(root,'editFoot'+i,()=>{dialog?.close();newPlace(p.coords,p.name,p)});
  bind(root,'deleteFoot'+i,()=>{

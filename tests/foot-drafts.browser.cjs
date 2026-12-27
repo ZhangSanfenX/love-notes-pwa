@@ -12,7 +12,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    if(u.hostname!=='localhost')return route.abort();
    const src=path.join(__dirname,'..',u.pathname.slice(1)||'index.html');
    if(u.pathname==='/app.js')return route.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(src,'utf8')+`
-    window.testing={jobs,coordinateLabel,footIndex,newPlace,async start(who){
+    window.testing={get statePair(){return pair},jobs,coordinateLabel,footIndex,newPlace,refreshPlaces(avatars=false){
+     pair.places=structuredClone(pair.places);
+     atlas.updatePlaces(localPlaces(),avatars)
+    },async start(who){
      Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,bad){if(window.holdGPS){window.resolveFix=(latitude=31,longitude=110)=>ok({coords:{latitude,longitude}});return}if(window.denied)return bad();ok({coords:{latitude:34.3813,longitude:108.97186}})}}});
      cloud.state.session={user:{username:who,id:who}};watchedUser=who;bindPersonalSettings();
      pair={rev:1,visits:{},places:[],wishes:[],moods:{},avatars:{},prefs:{},palette:{shared:paletteData()}};
@@ -169,6 +172,33 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    await p.waitForFunction(()=>document.querySelector('.film img')?.naturalWidth>0);
    assert.match(await p.getAttribute('[data-gallery-save]','href'),/^data:image\/heic;/)
   }
+  await p.evaluate(()=>{document.querySelector('.footEditor').close()});
+  await start();
+  await p.waitForSelector('#footRows',{state:'attached'});
+  await p.evaluate(()=>{
+   Object.defineProperty(navigator,'onLine',{get:()=>false,configurable:true});
+   testing.statePair.places=[{id:'demo',coords:[34.38,108.97],name:'地点',owner:'CSX',photos:['./assets/sample0.jpg'],comments:[],likes:[],score:5}];
+   testing.refreshPlaces()
+  });
+  const like=p.locator('#footRows .likeFoot');
+  await like.scrollIntoViewIfNeeded();
+  await p.evaluate(async()=>{window.originalImage=document.querySelector('#footRows img[alt^="足迹照片"]');await originalImage.decode()});
+  for(const value of ['true','false']){
+   await like.click();await p.waitForFunction(v=>document.querySelector('#footRows .likeFoot').getAttribute('aria-pressed')===v,value);
+   assert.ok(await p.evaluate(()=>originalImage.isConnected),'like must preserve the photo node');
+   await p.evaluate(()=>testing.refreshPlaces(true));
+   assert.ok(await p.evaluate(()=>originalImage.isConnected),'sync must preserve the photo node')
+  }
+  await act('commentFootdemo');
+  const detailLike=p.locator('dialog[open] .likeFoot');
+  await detailLike.click();await p.waitForSelector('dialog[open] .likeFoot[aria-pressed=true]');
+  assert.equal(await like.getAttribute('aria-pressed'),'true');
+  await p.click('dialog[open] .modal-head [data-close]');
+  await p.evaluate(()=>{testing.statePair.places[0].comments=[{owner:'CSX',text:'喜欢'}];testing.refreshPlaces()});
+  assert.ok(await p.evaluate(()=>originalImage.isConnected));
+  assert.match(await p.textContent('#footRows .footComment'),/喜欢/);
+  await p.evaluate(()=>{testing.statePair.places[0].photos=['./assets/sample1.jpg'];testing.refreshPlaces()});
+  assert.ok(await p.evaluate(()=>!originalImage.isConnected),'changed photos must update');
   assert.deepEqual(errors,[]);console.log('PASS drafts, restart, photo, accounts, GPS, manual fallback, search name, DMS, capacity, removal')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
