@@ -1546,7 +1546,7 @@ function showFootShelf(start,saveCurrent){
  }
  bind(d,'clear',()=>confirmAction('删除全部暂存？','本机的足迹草稿将无法恢复。',async()=>{await footIndex('clear');draw()}));
  bind(d,'storeHere',()=>{d.close();saveCurrent()});
- bind(d,'create',()=>{if(footDrafts.size>=3){$('.draftAlert',d).textContent=draftLimit;return}d.close();start()});
+ bind(d,'create',()=>{d.close();start()});
  draw()
 }
 async function resumeFoot(key,d){
@@ -1561,6 +1561,11 @@ async function resumeFoot(key,d){
 function pinHeader(coords){
  return '<svg class="pinGlyph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span class="pinCoord">'+coordinateLabel(coords,'\n')+'</span><span>调整位置 ›</span>'
 }
+let lastMapFix;
+function rememberFix(coords){
+ lastMapFix={at:Date.now(),owner:accountId(),near:coords.map(n=>+n.toFixed(2))};
+ return lastMapFix.near
+}
 function currentPosition(){
  return new Promise((resolve,reject)=>{
   const fail=()=>reject(Error('未能获取当前位置'));
@@ -1569,7 +1574,7 @@ function currentPosition(){
   navigator.geolocation.getCurrentPosition(p=>{
    clearTimeout(timer);const c=[p.coords.latitude,p.coords.longitude];
    if(!c.every(Number.isFinite)||Math.abs(c[0])>90||Math.abs(c[1])>180)return fail();
-   resolve(c)
+   rememberFix(c);resolve(c)
   },()=>{clearTimeout(timer);fail()},{enableHighAccuracy:true,maximumAge:30000,timeout:8500})
  })
 }
@@ -2160,6 +2165,18 @@ function mapTools(m,map,places){
  }
  return point;
 }
+// Keep only recent successful searches in memory. Share in-flight requests.
+const recentPlaces=new Map();
+function placeResults(params){
+ const key=JSON.stringify([accountId(),params]),cached=recentPlaces.get(key);
+ if(cached&&cached.until>Date.now())return cached.task;
+ const task=cloud.request('/api/search-place','POST',params);
+ const drop=()=>{if(recentPlaces.get(key)?.task===task)recentPlaces.delete(key)};
+ recentPlaces.set(key,{task,until:Date.now()+300000});
+ if(recentPlaces.size>24)recentPlaces.delete(recentPlaces.keys().next().value);
+ task.then(r=>{if(!r.rows?.length||r.unavailable)drop()},drop);
+ return task
+}
 function openPlaceSearch(places,point,manual){
 
   if(!me())return openLogin();
@@ -2231,11 +2248,18 @@ function openPlaceSearch(places,point,manual){
   cityInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();selectCity(choices.childElementCount===1?choices.firstChild.textContent:cityInput.value)}};
   input.onfocus=()=>choices.hidden=true;
   input.oninput=local;local();input.focus();
-  const locate=()=>new Promise((resolve,reject)=>{
-   const failed=()=>reject(Error('未能获取位置，请在上方选择城市后搜索。'));
-   if(!navigator.geolocation)return failed();
-   navigator.geolocation.getCurrentPosition(p=>resolve([p.coords.latitude,p.coords.longitude].map(n=>+n.toFixed(2))),failed,{timeout:8000,maximumAge:120000})
-  });
+  function locate(){
+   if(lastMapFix&&lastMapFix.owner===accountId()&&Date.now()-lastMapFix.at<120000)return lastMapFix.near;
+   return new Promise(resolve=>{
+    if(!navigator.geolocation)return resolve(null);
+    const owner=accountId(),timer=setTimeout(()=>resolve(null),1600);
+    const failed=()=>{clearTimeout(timer);resolve(null)};
+    try{navigator.geolocation.getCurrentPosition(p=>{
+     clearTimeout(timer);
+     resolve(owner===accountId()?rememberFix([p.coords.latitude,p.coords.longitude]):null)
+    },failed,{timeout:1600,maximumAge:120000})}catch{failed()}
+   })
+  }
   $('form',d).onsubmit=async e=>{
    e.preventDefault();const query=input.value.trim(),city=cityInput.value.trim();if(!query||submit.disabled)return;
    const id=++requestId,seen=new Set(),exclude=[];let source,page=1,near,cityId,nationwide=false;
@@ -2245,7 +2269,16 @@ function openPlaceSearch(places,point,manual){
     if(!active())return;
     if(btn){btn.disabled=true;btn.textContent='查找中…'}
     try{
-     const data=await cloud.request('/api/search-place','POST',{query,cityId,near:nationwide?undefined:near,nationwide,page,source,exclude});
+     let data=await placeResults({query,cityId,near:nationwide?undefined:near,nationwide,page,source,exclude:[...exclude],progressive:true});
+     if(!active())return;
+     if(data.supplement){
+      info.textContent='已找到附近地点，正在补充全国结果…';
+      for(const x of data.rows){seen.add(x.coords.join(',')+x.name);row(x.name,x.coords)}
+      try{
+       const wide=await placeResults({query,nationwide:true,page:1,source:'amap'});
+       if(wide.rows?.length)data=wide;
+      }catch{/* Nearby matches remain usable when the wider query fails. */}
+     }
      if(!active())return;
      btn?.remove();source=data.source;page++;nationwide ||= !!data.nationwide;
      if(source==='osm'&&['limit','expired','error','platform','invalidKey','off','busy'].includes(data.reason))mapNotice(data.reason,providerHint[data.reason]);
@@ -2254,7 +2287,8 @@ function openPlaceSearch(places,point,manual){
      for(const x of data.rows){
       if(x.ref)exclude.push(x.ref);
       const key=x.coords.join(',')+x.name;if(seen.has(key))continue;
-      seen.add(key);row(x.name,x.coords)
+      seen.add(key);row(x.name,x.coords);
+      if(nationwide&&x.name.split(/[,，]/)[0].trim().toLowerCase()===query.toLowerCase()&&page===2)box.prepend(box.lastElementChild)
      }
      if(!box.children.length)box.textContent='未找到匹配地点，试试街道名或其他关键词。';
      if(data.more){
@@ -2268,9 +2302,9 @@ function openPlaceSearch(places,point,manual){
      const found=options.find(x=>x.name===city)||options.find(x=>x.name===city+'市');
      if(!found)throw Error('请从城市列表中选择完整城市名。');
      cityId=found.adcode;
-    }else{submit.textContent='定位中';near=await locate().catch(()=>null);nationwide=!near}
+    }else{submit.textContent='定位中';near=await locate();nationwide=!near}
     if(!active())return;
-    submit.textContent='查找中';
+    submit.textContent='查找中';info.textContent=city?'正在搜索'+city+'…':nationwide?'正在搜索全国地点…':'正在搜索附近地点…';
     for(const p of places){
      if(!p.name.toLowerCase().includes(query.toLowerCase()))continue;
      if(near?Math.hypot(p.coords[0]-near[0],(p.coords[1]-near[1])*Math.cos(near[0]*Math.PI/180))<.225:!cityId||insideCity(p.coords,cityId)){

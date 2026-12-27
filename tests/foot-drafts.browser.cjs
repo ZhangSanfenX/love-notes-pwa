@@ -16,7 +16,15 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
      Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,bad){if(window.denied)return bad();ok({coords:{latitude:34.3813,longitude:108.97186}})}}});
      cloud.state.session={user:{username:who,id:who}};watchedUser=who;bindPersonalSettings();
      pair={rev:1,visits:{},places:[],wishes:[],moods:{},avatars:{},prefs:{},palette:{shared:paletteData()}};
-     pullPair=async()=>{};cloud.request=async()=>({mode:'ready',source:'amap',rows:[{name:'陕西科技大学西安校区，未央区',coords:[34.38,108.97]}]});
+     pullPair=async()=>{};window.queries=0;cloud.request=async(path,method,args)=>{
+      if(path==='/api/search-place'){
+       window.queries++;
+       if(args.query==='北京大学'){
+        if(args.nationwide)return new Promise(resolve=>window.finishWide=()=>resolve({source:'amap',nationwide:true,rows:[{name:'北京大学',coords:[39.99,116.31]}]}));
+        return {source:'amap',supplement:true,rows:[{name:'附近的学校',coords:[34.38,108.97]}]}
+       }
+      }
+      return {mode:'ready',source:'amap',rows:[{name:'陕西科技大学西安校区，未央区',coords:[34.38,108.97]}]}};
      openTarget('places');render();
     }};
    `});
@@ -49,7 +57,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await act('moveFoot');await shot('adjust');await act('findPin');
   assert.equal(await p.locator('[data-act=searchMap]').count(),0);
   await p.fill('#searchCity','西安');await p.fill('.placeSearch [type=search]','陕西科技大学');await p.click('.placeSearch .primary');
-  await p.click('#found .result');await act('usePin');assert.equal(await name.inputValue(),'陕西科技大学西安校区');
+  await p.click('#found .result');await act('usePin');assert.equal(await name.inputValue(),'陕西科技大学西安校区');assert.equal(await p.evaluate(()=>window.queries),1);
   await act('moveFoot');await p.locator('.footPicker').click({position:{x:80,y:125}});await act('usePin');
   assert.equal(await name.inputValue(),'');
   assert.match(await p.textContent('.pinCoord'),/^E [^·]+\nN [^·]+$/);
@@ -60,10 +68,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.waitForSelector('.draftCount:has-text("3 / 3")');await p.waitForSelector('.draftOpen img',{timeout:4000});assert.match(await p.textContent('.footShelf'),/足迹草稿 3/);await shot('shelf');
   assert.doesNotMatch(await p.textContent('.footShelf'),/[°′″]|· 0 张照片/);
   assert.match(await p.textContent('.footShelf'),/1 张照片/);
-  await act('create');assert.equal(await p.locator('.draftOpen').count(),3);
-  await p.click('dialog[open] .modal-foot [data-close]');
-  if(await p.locator('.leaflet-popup-close-button').count())await p.locator('.leaflet-popup-close-button').first().click();
-  await p.locator('#atlas').click({position:{x:110,y:180}});await p.waitForSelector('.pinPopup');await p.waitForTimeout(500);await shot('tiny');assert.equal(await p.textContent('.pinPopup b'),'地图选点');assert.equal(await p.locator('.pinPopup small').count(),0);await act('pin');
+  await act('create');await act('searchInstead');
+  await p.fill('.placeSearch [type=search]','北京大学');await p.click('.placeSearch .primary');
+  await p.click('#found .result');await p.waitForSelector('.footEditor');
+  assert.equal(await p.locator('[data-act=publishNow]').count(),0);
+  assert.equal(await name.inputValue(),'附近的学校');
+  await p.evaluate(()=>window.finishWide());
+  assert.equal(await name.inputValue(),'附近的学校');
   await name.fill('第四条未保存');await act('stashFoot');
   await p.waitForSelector('[data-act=publishNow]');await shot('full');
   await p.click('dialog[aria-label=暂存已满] .modal-foot [data-close]');
