@@ -21,7 +21,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
      pair.places=structuredClone(pair.places);
      atlas.updatePlaces(localPlaces(),avatars)
     },async start(who){
-     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,bad){if(window.holdGPS){window.resolveFix=(latitude=31,longitude=110)=>ok({coords:{latitude,longitude}});return}if(window.denied)return bad();ok({coords:{latitude:34.3813,longitude:108.97186}})}}});
+     window.gpsCalls=0;
+     Object.defineProperty(navigator,'permissions',{configurable:true,value:{query:async()=>{if(window.permissionMode==='unknown')throw Error();return {state:window.permissionMode}}}});
+     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,bad,opts){window.gpsCalls++;window.maxAge=opts.maximumAge;if(window.holdGPS){window.resolveFix=(latitude=31,longitude=110)=>ok({coords:{latitude,longitude}});return}if(window.denied)return bad();ok({coords:{latitude:34.3813,longitude:108.97186}})}}});
      cloud.state.session={user:{username:who,id:who}};watchedUser=who;bindPersonalSettings();
      pair={rev:1,visits:{},places:[],wishes:[],moods:{},avatars:{},prefs:{},palette:{shared:paletteData()}};
      pullPair=async()=>{};window.queries=0;cloud.request=async(path,method,args)=>{
@@ -42,9 +44,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    `});
    return route.fulfill({path:src}).catch(()=>route.abort())
   });
-  const start=async(who='ZYW')=>{
+  const start=async(who='ZYW',mode='prompt')=>{
    await p.goto('http://localhost/');await p.waitForSelector('#page-scroll');
-   await p.evaluate(u=>testing.start(u),who);await p.waitForSelector('[data-act=lookup]');
+   await p.evaluate(([u,mode])=>{window.permissionMode=mode;return testing.start(u)},[who,mode]);await p.waitForSelector('[data-act=lookup]');
    await p.evaluate(()=>testing.footIndex())
   };
   const shot=n=>p.screenshot({path:path.join(__dirname,'../../.tools/'+n+'217.png')});
@@ -52,8 +54,23 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const fab=()=>p.click('#journal-compose');
   const name=p.locator('.footEditor [name=name]');
   await start();
+  const checkPin=async label=>{
+   await p.waitForSelector('.pinPopup b:has-text("'+label+'")');
+   assert.equal(await p.evaluate(()=>window.gpsCalls),0)
+  };
+  await checkPin('陕西科技大学西安校区');
+  await act('gps');await p.waitForFunction(()=>window.gpsCalls===1);
+  for(const mode of ['prompt','denied','unknown']){
+   await start('ZYW',mode);await checkPin('上次定位');
+   await act('gps');await p.waitForFunction(()=>window.gpsCalls===1);
+   assert.equal(await p.evaluate(()=>window.maxAge),0)
+  }
+  await start('CSX');await checkPin('陕西科技大学西安校区');
+  await start('ZYW','granted');await p.waitForFunction(()=>window.gpsCalls===1);
   assert.equal(await p.evaluate(()=>testing.coordinateLabel([-0.5,-179.999999999])),'W 180°00′00.0″ · S 0°30′00.0″');
   await fab();await act('useCurrent');await p.waitForSelector('.nearNames button');
+  assert.equal(await p.evaluate(()=>window.gpsCalls),2);
+  assert.equal(await p.evaluate(()=>window.maxAge),0);
   assert.equal(await name.inputValue(),'');assert.equal(await p.locator('.nearNames button').count(),5);
   const strip=p.locator('.nearNames'),rect=await strip.boundingBox();
   const x=rect.x+rect.width-15,y=rect.y+18;
@@ -125,6 +142,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.waitForSelector('.draftCount:has-text("3 / 3")');await p.waitForSelector('.draftOpen img',{timeout:4000});assert.match(await p.textContent('.footShelf'),/足迹草稿 3/);await shot('shelf');
   assert.doesNotMatch(await p.textContent('.footShelf'),/[°′″]|· 0 张照片/);
   assert.match(await p.textContent('.footShelf'),/1 张照片/);
+  await p.evaluate(()=>window.denied=false);
   await act('create');await act('searchInstead');
   await p.fill('.placeSearch [type=search]','北京大学');await p.click('.placeSearch .primary');
   await p.click('#found .result');await p.waitForSelector('.footEditor');

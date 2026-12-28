@@ -1281,7 +1281,7 @@ async function showMap(){
  map.on('moveend',refresh);refresh();if(jobs.pending().some(j=>j.action.code))map.updateCities([]);
 
  }else{
- map.setView(...(views[0]||[[34.38116,108.97183],16]));const point=mapTools(m,map,places);
+ map.setView(...(views[0]||[savedMapFix()||campus,16]));const point=mapTools(m,map,places);
  try{L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty',interactive:false}).addTo(map)}catch{toast('街道底图无法加载，仍可浏览足迹')}
  map.on('click',e=>point([e.latlng.lat,e.latlng.lng],'地图选点',true));footStart=point.start;updateFootButton();if(me())footIndex().catch(tip);
  m.insertAdjacentHTML('beforeend','<div class="row between"><h2>足迹手记</h2>'+button('全部地点','all','plain')+'</div><div id="footRows"></div>');
@@ -1640,21 +1640,31 @@ async function resumeFoot(key,d){
 function pinHeader(coords){
  return '<svg class="pinGlyph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span class="pinCoord">'+coordinateLabel(coords,'\n')+'</span><span>调整位置 ›</span>'
 }
-let lastMapFix;
+const campus=[34.38116,108.97183];
+function savedMapFix(){
+ const id=accountId();
+ if(!id||window.LoveNative)return null;
+ try{
+  const c=JSON.parse(localStorage.getItem('foot:lastFix:'+id));
+  if(Array.isArray(c)&&c.length===2&&c.every(Number.isFinite)&&Math.abs(c[0])<=90&&Math.abs(c[1])<=180)return c
+ }catch{}
+ return null
+}
 function rememberFix(coords){
- lastMapFix={at:Date.now(),owner:accountId(),near:coords.map(n=>+n.toFixed(2))};
- return lastMapFix.near
+ const id=accountId();
+ if(id&&!window.LoveNative)try{localStorage.setItem('foot:lastFix:'+id,JSON.stringify(coords.map(n=>+n.toFixed(5))))}catch{}
+ return coords.map(n=>+n.toFixed(2))
 }
 function currentPosition(){
  return new Promise((resolve,reject)=>{
   const fail=()=>reject(Error('未能获取当前位置'));
   if(!navigator.geolocation)return fail();
-  const timer=setTimeout(fail,9500);
+  const owner=accountId(),timer=setTimeout(fail,9500);
   navigator.geolocation.getCurrentPosition(p=>{
    clearTimeout(timer);const c=[p.coords.latitude,p.coords.longitude];
-   if(!c.every(Number.isFinite)||Math.abs(c[0])>90||Math.abs(c[1])>180)return fail();
+   if(owner!==accountId()||!c.every(Number.isFinite)||Math.abs(c[0])>90||Math.abs(c[1])>180)return fail();
    rememberFix(c);resolve(c)
-  },()=>{clearTimeout(timer);fail()},{enableHighAccuracy:true,maximumAge:30000,timeout:8500})
+  },()=>{clearTimeout(timer);fail()},{enableHighAccuracy:true,maximumAge:0,timeout:8500})
  })
 }
 
@@ -2325,19 +2335,31 @@ function mapTools(m,map,places){
  }
  let seq=0;
  map.on('dragstart click zoomstart',()=>seq++);
+ function fallback(){
+  const saved=savedMapFix();
+  point(saved||campus,saved?'上次定位':'陕西科技大学西安校区',!!saved)
+ }
  point.locate=(auto=false)=>{
   const ticket=++seq,b=$('[data-act=gps]',m);
   const finish=(coords,name)=>{
    b.textContent='◎ 当前位置';
    if(ticket!==seq||!m.isConnected||atlas!==map||$('dialog[open]'))return;
-   if(!coords&&!auto)toast('无法定位，已切换至陕西科技大学西安校区');
-   point(coords||[34.38116,108.97183],coords?name:'陕西科技大学西安校区')
+   if(coords)return point(coords,name);
+   if(auto)fallback();else toast('无法获取当前位置，请重试或手动选点')
   };
   b.textContent='定位中…';
   currentPosition().then(coords=>finish(coords,''),()=>finish())
  };
  bind(m,'gps',()=>point.locate());
- if(!views[0])setTimeout(()=>{if(m.isConnected&&atlas===map&&!$('dialog[open]')&&!seq)point.locate(true)},0);
+ if(!views[0])setTimeout(async()=>{
+  const owner=accountId();
+  let granted=!!window.LoveNative;
+  if(!granted)try{
+   granted=(await navigator.permissions.query({name:'geolocation'})).state==='granted'
+  }catch{/* Unsupported browsers require an explicit tap. */}
+  if(!m.isConnected||atlas!==map||$('dialog[open]')||seq||owner!==accountId())return;
+  if(granted)point.locate(true);else fallback()
+ },0);
  function manual(search){
   const c=map.getCenter().wrap();
   pickFootLocation([c.lat,c.lng],(coords,label)=>{
@@ -2447,7 +2469,6 @@ function openPlaceSearch(places,point,manual){
   input.onfocus=()=>choices.hidden=true;
   input.oninput=local;local();input.focus();
   function locate(){
-   if(lastMapFix&&lastMapFix.owner===accountId()&&Date.now()-lastMapFix.at<120000)return lastMapFix.near;
    return new Promise(resolve=>{
     if(!navigator.geolocation)return resolve(null);
     const owner=accountId(),timer=setTimeout(()=>resolve(null),1600);
@@ -2455,7 +2476,7 @@ function openPlaceSearch(places,point,manual){
     try{navigator.geolocation.getCurrentPosition(p=>{
      clearTimeout(timer);
      resolve(owner===accountId()?rememberFix([p.coords.latitude,p.coords.longitude]):null)
-    },failed,{timeout:1600,maximumAge:120000})}catch{failed()}
+    },failed,{timeout:1600,maximumAge:0})}catch{failed()}
    })
   }
   $('form',d).onsubmit=async e=>{
