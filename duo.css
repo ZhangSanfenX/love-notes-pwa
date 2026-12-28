@@ -701,7 +701,19 @@ dialog.placeDialog{position:fixed;bottom:auto;max-height:calc(var(--vhSearch) - 
 .nearNames button{touch-action:pan-x pan-y}
 @media(hover:hover){.nearNames:is(.moreLeft,.moreRight) button{cursor:grab}.nearNames:is(.moreLeft,.moreRight):active button{cursor:grabbing}}
 
-.footActions .likeFoot{overflow:visible;white-space:nowrap}
+.footActions .likeFoot{overflow:visible;white-space:nowrap;box-sizing:border-box;flex:0 0 5.2em;font-variant-numeric:tabular-nums}
+dialog .nearNames button:active{transform:none}
+@media(prefers-reduced-motion:no-preference){
+ .nearNames button{transition:background-color .22s,color .18s,transform .12s ease-out}
+ dialog .nearNames button:active{transform:scale(.965)}
+ .nearNames button[aria-pressed=true]{animation:placeSettle .42s both}
+ @keyframes placeSettle{
+  0%{transform:scale(.965);animation-timing-function:cubic-bezier(.22,.6,.34,1)}
+  42%{transform:scale(1.026);animation-timing-function:ease-in-out}
+  75%{transform:scale(.995);animation-timing-function:ease-out}
+  100%{transform:scale(1)}
+ }
+}
 .footHeart{position:relative;display:inline-block;width:16px;font-size:16px;line-height:1;text-align:center;vertical-align:-1px}
 .loveBurst,.loveBurst i{position:absolute;top:50%;left:50%;pointer-events:none;z-index:2}
 .loveBurst i{opacity:0;line-height:1;font-style:normal;color:#f25880}

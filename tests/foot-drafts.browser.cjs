@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 (async()=>{
  const browser=await chromium.launch({channel:'msedge'});
  try{
-  const p=await browser.newPage({viewport:{width:360,height:755},hasTouch:true,isMobile:true});
+  const p=await browser.newPage({viewport:{width:360,height:755},hasTouch:true,isMobile:true,deviceScaleFactor:2});
   const errors=[];
   p.setDefaultTimeout(4400);
   p.on('pageerror',e=>errors.push(e.stack));
@@ -195,7 +195,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    if(value==='true'){
     await p.evaluate(()=>{window.burst=document.querySelector('.loveBurst');testing.refreshPlaces()});
     assert.ok(await p.evaluate(()=>burst.isConnected));
-    await like.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await p.waitForTimeout(420);await shot('likeBeat')
+    await like.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await p.waitForTimeout(420);await shot('likeBeat');
+    const box=await like.boundingBox();
+    await p.screenshot({path:path.join(__dirname,'../../.tools/heartbeat.png'),clip:{x:box.x-12,y:box.y-78,width:182,height:124}})
    }
    const count=await like.textContent();
    assert.match(count,value==='true'?/^♥ (322|314|520|701|71|999|279)$/:/^♡ 1$/);
@@ -220,6 +222,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await like.locator('.loveBurst').count(),0);
   await p.evaluate(()=>{testing.statePair.places[0].photos=['./assets/sample1.jpg'];testing.refreshPlaces()});
   assert.ok(await p.evaluate(()=>!originalImage.isConnected),'changed photos must update');
+  await p.evaluate(()=>{
+   testing.statePair.places=[{id:'mine',coords:[34,108],name:'湖边',owner:'ZYW',photos:[],comments:[],likes:['CSX'],score:5}];testing.refreshPlaces(true)
+  });
+  const positions=()=>like.evaluate(el=>[...el.parentElement.querySelectorAll('.plain')].map(b=>b.getBoundingClientRect().x));
+  const beforeLike=await positions();assert.equal(beforeLike.length,2);
+  await like.click();await p.waitForSelector('#footRows .likeFoot[aria-pressed=true]');
+  assert.deepEqual(await positions(),beforeLike);
   await p.evaluate(()=>testing.journal());
   await p.waitForSelector('[data-cloud-photo]');
   await p.evaluate(async()=>{window.pic=document.querySelector('[data-cloud-photo]');await pic.decode()});
@@ -237,6 +246,15 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await p.waitForSelector('.albumContents img');
   await act('shared');
   await p.waitForSelector('[data-cloud-photo]');
+  await p.evaluate(async()=>{
+   const {openPhotoGallery}=await import('./photo-gallery.js');
+   openPhotoGallery((title,body,foot)=>{const d=document.createElement('dialog');d.innerHTML=body+foot;document.body.append(d);d.showModal();return d},['./assets/sample0.jpg','./assets/sample1.jpg'])
+  });
+  await p.waitForFunction(()=>document.querySelectorAll('.film img').length===2);
+  await p.mouse.move(260,350);await p.mouse.down();await p.mouse.move(75,350,{steps:8});await p.mouse.up();
+  await p.waitForFunction(()=>document.querySelector('[data-gallery-save]')?.href.endsWith('sample1.jpg'));
+  await p.waitForTimeout(300);await p.keyboard.press('ArrowLeft');
+  await p.waitForFunction(()=>document.querySelector('[data-gallery-save]')?.href.endsWith('sample0.jpg'));
   assert.deepEqual(errors,[]);console.log('PASS drafts, restart, photo, accounts, GPS, manual fallback, search name, DMS, capacity, removal')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

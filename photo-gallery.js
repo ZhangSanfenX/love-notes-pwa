@@ -8,26 +8,34 @@ export function openPhotoGallery(sheet,photos,start=0,resolve=src=>src){
   '<span class="position" aria-live="polite"></span><a data-gallery-save download>保存原图</a>');
  d.classList.add('lightbox');
  const film=d.querySelector('.film'),save=d.querySelector('a'),position=d.querySelector('.position');
- const width=()=>film.clientWidth+18;
+ let w=film.clientWidth,h=film.clientHeight,frame=0,savedSlide;
+ const width=()=>w+18;
+ function schedulePaint(){
+  if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()})
+ }
  const clamp=(v,limit)=>Math.max(-limit,Math.min(limit,v));
  function bounds(){
   const img=slides.get(index)?.img;if(!img?.naturalWidth)return;
-  const fit=Math.min(film.clientWidth/img.naturalWidth,film.clientHeight/img.naturalHeight);
-  x=clamp(x,Math.max(0,(img.naturalWidth*fit*zoom-film.clientWidth)/2));
-  y=clamp(y,Math.max(0,(img.naturalHeight*fit*zoom-film.clientHeight)/2))
+  const fit=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+  x=clamp(x,Math.max(0,(img.naturalWidth*fit*zoom-w)/2));
+  y=clamp(y,Math.max(0,(img.naturalHeight*fit*zoom-h)/2))
  }
  function paint(animate=false){
-  bounds();
+  if(frame){cancelAnimationFrame(frame);frame=0}
+  if(zoom>1)bounds();
   for(const [i,s] of slides){
    s.el.style.transition=s.img.style.transition=animate?'transform 240ms cubic-bezier(.2,.75,.24,1)':'none';
    s.el.style.transform='translate3d('+((i-index)*width()+offset)+'px,0,0)';
    s.img.style.transform=i===index?'translate3d('+x+'px,'+y+'px,0) scale('+zoom+')':'none';
-   s.el.setAttribute('aria-hidden',String(i!==index))
+   if(s.hidden!==(i!==index)){s.hidden=i!==index;s.el.setAttribute('aria-hidden',String(s.hidden))}
   }
  }
  function footer(){
   position.textContent=(index+1)+' / '+photos.length;
-  const src=slides.get(index)?.src;
+  const slide=slides.get(index);
+  if(savedSlide===slide&&slide?.src)return;
+  const src=slide?.src;
+  savedSlide=src?slide:null;
   if(src){
    save.href=src;save.download='回忆-'+(index+1)+'.'+(src.match(/^data:image\/(\w+)/)?.[1]||'jpg')
   }else save.removeAttribute('href')
@@ -35,14 +43,14 @@ export function openPhotoGallery(sheet,photos,start=0,resolve=src=>src){
  async function load(i){
   const el=document.createElement('div'),img=new Image(),label=document.createElement('span');
   const s={el,img};slides.set(i,s);
-  img.alt='照片 '+(i+1);img.draggable=false;label.textContent='加载中…';el.append(img,label);film.append(el);
+  img.decoding='async';img.alt='照片 '+(i+1);img.draggable=false;label.textContent='加载中…';el.append(img,label);film.append(el);
   try{
    const ref=photos[i];
    const preview=typeof ref==='string'&&ref.startsWith('media:')&&await mediaPreview(ref);
    if(!el.isConnected)return;
    if(preview){img.onload=()=>label.remove();img.src=preview}
    const src=await resolve(ref);if(!el.isConnected)return;
-   s.src=src;footer();
+   s.src=src;if(i===index)footer();
    img.onload=()=>label.remove();
    img.onerror=async()=>{
     img.onerror=null;
@@ -94,7 +102,7 @@ export function openPhotoGallery(sheet,photos,start=0,resolve=src=>src){
    const edge=(index===0&&dx>0)||(index===photos.length-1&&dx<0);
    offset=edge?52*Math.tanh(dx/175):clamp(dx,width())
   }
-  paint()
+  schedulePaint()
  };
  function end(e){
   if(!pointers.delete(e.pointerId))return;
@@ -113,7 +121,7 @@ export function openPhotoGallery(sheet,photos,start=0,resolve=src=>src){
  }
  film.onpointerup=film.onpointercancel=film.onlostpointercapture=end;
  d.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}};
- const observer=new ResizeObserver(()=>paint());observer.observe(film);
- d.addEventListener('close',()=>{clearTimeout(settling);observer.disconnect();slides.clear()},{once:true});
+ const observer=new ResizeObserver(()=>{w=film.clientWidth;h=film.clientHeight;schedulePaint()});observer.observe(film);
+ d.addEventListener('close',()=>{clearTimeout(settling);cancelAnimationFrame(frame);observer.disconnect();slides.clear()},{once:true});
  refresh();film.focus();return d
 }
